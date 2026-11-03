@@ -1,0 +1,96 @@
+"""Fig. 3: superimposed equivalent circuit of NE-HDA drawn with standard element symbols."""
+import sys; sys.path.insert(0, __file__.rsplit('/', 1)[0])
+import numpy as np, figstyle as S
+import matplotlib.pyplot as plt
+from matplotlib.patches import Circle, Rectangle, FancyArrowPatch
+S.setup()
+fig, ax = plt.subplots(figsize=(S.COL1, 2.45))
+ax.set_xlim(-.15, 8.15); ax.set_ylim(-.55, 4.05); ax.set_aspect('equal'); ax.axis('off')
+LW = .9; C = S.INK
+
+
+def line(xs, ys, **k):
+    ax.plot(xs, ys, color=k.pop('color', C), lw=k.pop('lw', LW), solid_capstyle='round', **k)
+
+
+def frame(p1, p2):
+    p1, p2 = np.array(p1, float), np.array(p2, float); d = p2 - p1; L = np.hypot(*d); u = d / L; n = np.array([-u[1], u[0]])
+    return lambda s, w: p1 + s * d + w * n, L
+
+
+def resistor(p1, p2, amp=.13, **k):
+    f, L = frame(p1, p2); s = [0, .2] + list(np.linspace(.25, .75, 7)) + [.8, 1]
+    w = [0, 0] + [amp * (-1) ** j for j in range(7)] + [0, 0]; w[2] = amp; w[-3] = -amp
+    s = [0, .2, .233] + list(np.linspace(.283, .717, 6)) + [.767, .8, 1]
+    w = [0, 0] + [amp * (-1) ** j for j in range(8)] + [0, 0]
+    pts = np.array([f(a, b) for a, b in zip(s, w)]); line(pts[:, 0], pts[:, 1], **k)
+
+
+def inductor(p1, p2, n=4, r=.11, **k):
+    f, L = frame(p1, p2); a0, a1 = .2, .8; seg = (a1 - a0) / n
+    line(*np.array([f(0, 0), f(a0, 0)]).T, **k); line(*np.array([f(a1, 0), f(1, 0)]).T, **k)
+    for j in range(n):
+        th = np.linspace(np.pi, 0, 20); s = a0 + seg * (j + .5) + seg / 2 * np.cos(th); w = r * np.sin(th) * 1.6
+        pts = np.array([f(a, b) for a, b in zip(s, w)]); line(pts[:, 0], pts[:, 1], **k)
+
+
+def capacitor(p1, p2, wp=.24, gap=.07, **k):
+    f, L = frame(p1, p2); g = gap / L
+    line(*np.array([f(0, 0), f(.5 - g, 0)]).T, **k); line(*np.array([f(.5 + g, 0), f(1, 0)]).T, **k)
+    for s in (.5 - g, .5 + g):
+        line(*np.array([f(s, -wp), f(s, wp)]).T, lw=1.3)
+
+
+def ground(x, y):
+    for j, w in enumerate((.22, .14, .06)):
+        line([x - w, x + w], [y - .09 * j, y - .09 * j], lw=.9)
+
+
+def dot(x, y):
+    ax.add_patch(Circle((x, y), .055, color=C, zorder=5))
+
+
+def T(x, y, s, **k):
+    ax.text(x, y, s, fontsize=k.pop('fontsize', 7.5), ha=k.pop('ha', 'center'), va=k.pop('va', 'center'), **k)
+
+
+yT, yN, yG = 3.3, 1.55, 0.0
+# bus (feeder head), CT and series path
+line([.4, .4], [yG, yT]); dot(.4, yT); T(.4, yT + .35, 'bus', fontsize=7)
+line([.4, 1.25], [yT, yT]); ax.add_patch(Circle((1.0, yT), .2, fill=False, lw=.9, ec=S.MODEL))
+T(1.0, yT + .42, 'CT', color=S.MODEL, fontsize=7)
+resistor((1.25, yT), (2.55, yT)); T(1.9, yT + .38, r'$R$')
+inductor((2.55, yT), (3.85, yT)); T(3.2, yT + .42, r'$L$')
+line([3.85, 5.6], [yT, yT]); dot(5.6, yT); T(5.6, yT + .3, r'$F$', fontsize=7)
+FancyArrowPatch
+ax.annotate('', xy=(4.75, yT + .02), xytext=(4.15, yT + .02), arrowprops=dict(arrowstyle='-|>', lw=.7, color=C, mutation_scale=7))
+T(4.45, yT + .3, r'$i_s$')
+# two parallel branches between F and N: local capacitance and the gap (dielectric switch + Mayr conductance)
+line([4.7, 7.0], [yT - .35, yT - .35]); line([5.6, 5.6], [yT, yT - .35])
+capacitor((4.7, yT - .35), (4.7, yN + .25)); T(4.22, (yT + yN) / 2 - .02, r'$C_p$')
+# gap branch at x = 7.0: switch, variable conductance, source e(t)
+x = 7.0; ytop = yT - .35
+line([x, x], [ytop, ytop - .18]); line([x, x + .25], [ytop - .18, ytop - .45], lw=1.0)   # switch blade
+dot(x, ytop - .18); line([x, x], [ytop - .55, ytop - .7]); dot(x, ytop - .55)
+T(x - .5, ytop - .36, r'$U_b(t)$', fontsize=7, color=S.MODEL)
+ax.add_patch(Rectangle((x - .14, ytop - 1.12), .28, .42, fill=False, lw=.9))
+ax.annotate('', xy=(x + .26, ytop - .64), xytext=(x - .26, ytop - 1.18), arrowprops=dict(arrowstyle='-|>', lw=.7, color=S.MODEL, mutation_scale=6))
+T(x - .52, ytop - .92, r'$g(t)$', fontsize=7, color=S.MODEL)
+line([x, x], [ytop - 1.12, yN + .25])
+line([4.7, x], [yN + .25, yN + .25]); line([5.85, 5.85], [yN + .25, yN]); dot(5.85, yN)
+T(7.55, ytop - .78, 'gap', fontsize=7, rotation=90, color=S.MODEL)
+T(6.1, yN - .02, r'$N$', fontsize=7)
+# zero-sequence return path: C0 || coil(kappa) || G between N and ground
+line([5.85, 5.85], [yN, yN - .2]); line([3.75, 7.0], [yN - .2, yN - .2]); line([3.75, 7.0], [yG + .2, yG + .2])
+capacitor((3.75, yN - .2), (3.75, yG + .2)); T(3.12, .78, r'$C_0$')
+inductor((5.0, yN - .2), (5.0, yG + .2)); T(4.42, .78, 'coil\n' + r'$\kappa$', fontsize=7, linespacing=1.0)
+resistor((6.4, yN - .2), (6.4, yG + .2)); T(6.75, .78, r'$G$')
+line([5.0, 5.0], [yG + .2, yG]); line([.4, 5.0], [yG, yG]); ground(5.0, yG)
+ax.annotate('', xy=(7.45, yN - .2), xytext=(7.45, yG + .2), arrowprops=dict(arrowstyle='-|>', lw=.6, color=S.MUTED, mutation_scale=6))
+T(7.75, .78, r'$v_c$', color=S.MUTED)
+# measured quantities
+T(.55, 2.72, r'$i_{\rm obs}=\mathcal{H}_{ct}\{i_s-\alpha\,i_{C0}\}$', ha='left', fontsize=7)
+T(.55, 2.27, r'$\Delta v=-v_c-\beta(Ri_s+L\,\dot{i}_s)$', ha='left', fontsize=7)
+T(.55, 1.82, r'$u_0=-v_c$', ha='left', fontsize=7)
+T(4.1, -.42, r'phase-to-phase loops: $N$ tied to ground ($v_c\equiv0$)', fontsize=6.5, color=S.MUTED)
+S.save(fig, 'fig_circuit', bbox_inches='tight', pad_inches=.02)
