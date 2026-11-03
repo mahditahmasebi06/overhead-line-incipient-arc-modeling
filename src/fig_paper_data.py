@@ -9,7 +9,7 @@ cases = [(27, 'a', 'SIF, subtype 0', 'phase-to-phase strike, ringing', (-15, 55)
          (94, 'b', 'SIF, subtype 1', 'ground strike, compensated', (-15, 95)),
          (74, 'c', 'MIF, subtype 2', 'phase-to-phase arc, 2.5 cycles', (-15, 70)),
          (3, 'd', 'MIF, subtype 3', 'intermittent arcing ground', (-60, 255))]
-fig, ax = plt.subplots(2, 4, figsize=(S.COL2, 3.15), sharex='col')
+fig, ax = plt.subplots(2, 4, figsize=(S.COL2, 2.9), sharex="col")
 for c, (f, let, title, sub, xl) in enumerate(cases):
     x = X[f - 1].astype(float); ev = E.extract(X[f - 1])
     t = (np.arange(len(x)) - ev['n0']) / E.FS * 1000

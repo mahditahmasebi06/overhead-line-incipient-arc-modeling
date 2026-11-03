@@ -48,8 +48,9 @@ for i in range(D.shape[0]):
             txt = f"{100 * v:.0f}".replace("-0", "0") if abs(100 * v) < .5 else f"{100 * v:.0f}".replace("-", "\u2212")
             sig = O[i, j] and abs(v) >= .02
             ax_c = "white" if abs(v) > .75 else S.INK
-            axb.text(j, i, txt, ha="center", va="center", fontsize=6.4, color=ax_c if sig else S.MUTED,
-                     weight="bold" if sig else "normal")
+            axb.text(j, i, txt, ha="center", va="center", fontsize=6.4, color=ax_c if sig else S.MUTED)
+            if sig:
+                axb.add_patch(plt.Rectangle((j - .44, i - .40), .88, .80, fill=False, ec=S.INK, lw=.7, zorder=4))
         else:
             axb.add_patch(plt.Rectangle((j - .5, i - .5), 1, 1, fc="white", ec=S.GRID, hatch="////", lw=0))
 axb.set_yticks(range(len(rlab))); axb.set_yticklabels(rlab, fontsize=6.8); axb.set_xticks([])
@@ -126,9 +127,12 @@ for a, A in ((a0, Sm), (a1, Er)):
     a.set_xlabel("record", fontsize=7, labelpad=1)
 a0.set_yticklabels([f"{PL[p]}  ({med_s[p]:.2f})" if med_s[p] >= .01 else f"{PL[p]}  (<0.01)" for p in order], fontsize=7)
 med_e = np.nanmedian(Er, 1)
-a1.set_yticklabels([f"{PL[p]}  ({m:.2f})" for p, m in zip(order, med_e)], fontsize=7)
-a0.set_title(r"(a) $\Delta J$ for a 10% move of one parameter", loc="left", pad=12)
+rec_ok = [(int(np.nansum(Er[i] <= .1)), int(np.isfinite(Er[i]).sum())) for i in range(len(order))]
+a1.set_yticklabels([f"{PL[p]}  ({k}/{n})" for p, (k, n) in zip(order, rec_ok)], fontsize=7)
+a0.set_title(r"(a) $\Delta J$ for a $\pm$10% move of one parameter", loc="left", pad=12)
+a0.text(-.02, 1.005, "median:", transform=a0.transAxes, ha="right", va="bottom", fontsize=6.5, color=S.MUTED)
 a1.set_title("(b) Blind recovery: |error| / range", loc="left", pad=12)
+a1.text(-.02, 1.005, "within 10%:", transform=a1.transAxes, ha="right", va="bottom", fontsize=6.5, color=S.MUTED)
 cb = plt.colorbar(im0, cax=c0); cb.ax.tick_params(labelsize=6.5, length=1.5); cb.outline.set_linewidth(.4)
 cb = plt.colorbar(im1, cax=c1); cb.ax.tick_params(labelsize=6.5, length=1.5); cb.outline.set_linewidth(.4)
 a2.imshow(A6, cmap=cmS, vmin=0, vmax=.8, aspect="auto")

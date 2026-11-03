@@ -67,6 +67,7 @@ def heat(ax, A, rows, cols, cmap=SEQ, vmin=0, vmax=1, fmt="{:.2f}", fsz=6.5, xro
                 r, g, b, _ = cm((v - vmin) / (vmax - vmin + 1e-12))
                 lum = .2126 * r + .7152 * g + .0722 * b
                 txt = fmt.format(v).replace("-0.0", "0.0") if fmt.endswith(".1f}") else fmt.format(v)
+                if fmt == "{:.2f}" and 0 < abs(v) < .095: txt = f"{v:.3f}"
                 ax.text(j, i, txt, ha="center", va="center", fontsize=fsz, color="white" if lum < .5 else INK)
             elif na:
                 if hatch_nan:

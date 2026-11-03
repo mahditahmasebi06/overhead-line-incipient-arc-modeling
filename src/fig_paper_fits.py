@@ -12,8 +12,8 @@ pick = []
 for s in range(4):
     g = df[df['sub'] == s]; pick.append(int(g.iloc[(g.EI_q - g.EI_q.median()).abs().argmin()].file))
 names = {0: 'SIF, subtype 0', 1: 'SIF, subtype 1', 2: 'MIF, subtype 2', 3: 'MIF, subtype 3'}
-fig = plt.figure(figsize=(S.COL2, 5.0))
-gs = GridSpec(4, 6, figure=fig, hspace=.78, wspace=.62, left=.065, right=.995, top=.94, bottom=.1)
+fig = plt.figure(figsize=(S.COL2, 4.55))
+gs = GridSpec(4, 6, figure=fig, hspace=.8, wspace=.62, left=.065, right=.995, top=.94, bottom=.13)
 for r, f in enumerate(pick):
     rec = recs[f]; ev = F.prepare(X[f - 1]); m, (io, vo, u0) = F.evaluate(ev, np.array(rec['theta']))
     n0 = ev['n0']; t = (np.arange(len(ev['i_m'])) - n0) / 4.096

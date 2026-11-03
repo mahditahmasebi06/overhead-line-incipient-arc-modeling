@@ -42,8 +42,8 @@ All scripts are run from the repository root.
 | `src/merge.py` | best of the three identification runs per record → `results/fits_final.jsonl` |
 | `src/analyze.py`, `src/rigor.py`, `src/phys_table.py`, `src/tex_tables.py` | summaries, event-level medians with cluster-bootstrap CIs, bound hits, physics table |
 | `src/run_ablation.sh`, `src/ablation_summary.py` | mechanism ablation |
-| `src/compare.py` | Mayr, Cassie, Schwarz and Kizilcay gaps in the same network |
-| `src/ident.py`, `src/sens.py` | blind parameter recovery; optimizer-free objective slices |
+| `src/compare.py`, `src/compare_seeds.py` | Mayr, Cassie, Schwarz and Kizilcay gaps in the same network; NE-HDA common indices over five seeds |
+| `src/ident.py`, `src/sens.py`, `src/sens_sub.py` | blind parameter recovery; optimizer-free objective slices; their repetition with 64 substeps and the discretization floor |
 | `src/run_rigor.sh`, `src/seeds_summary.py`, `src/taufix_summary.py` | five-seed variability and rank test, network ablation without `u0` in J, refits with `tau ≥ h` |
 | `src/gen.py`, `src/run_gen.py` | stochastic event generator and its held-out validation |
 | `src/figstyle.py`, `src/fig_paper_*.py`, `src/fig_heatmaps.py` | all manuscript figures (one shared style; output to `$FIGDIR`, default `figs/`) |
@@ -58,8 +58,8 @@ python3 src/fit.py $(cat results/v4_files.txt) v4 80                         # c
 python3 src/merge.py && python3 src/analyze.py && python3 src/rigor.py && python3 src/phys_table.py
 # comparisons and identifiability (15 records in results/abl_files.txt)
 bash src/run_ablation.sh $(cat results/abl_files.txt) p1 && python3 src/ablation_summary.py
-python3 src/compare.py && python3 src/ident.py $(cat results/abl_files.txt) && python3 src/sens.py
-bash src/run_rigor.sh
+python3 src/compare.py && python3 src/ident.py $(cat results/abl_files.txt) && python3 src/sens.py && python3 src/sens_sub.py
+bash src/run_rigor.sh && python3 src/compare_seeds.py
 python3 src/run_gen.py
 # figures
 for f in data circuit flow fits; do python3 src/fig_paper_$f.py; done; python3 src/fig_heatmaps.py

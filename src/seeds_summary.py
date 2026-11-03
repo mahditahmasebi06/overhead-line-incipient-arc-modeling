@@ -69,14 +69,24 @@ runs_by_file = {f: np.array([runs[s][f]["J"] for s in runs]) for f in files}
 for row in pr.row.unique():
     if row.startswith("- network (J"): continue
     q = pr[pr.row == row]
-    ranks = []
+    lo_, eq_ = [], []
     for _, z in q.iterrows():
-        Jalt = z.dJ + S.J_med[z.file]
-        ranks.append(1 + int((runs_by_file[z.file] < Jalt).sum()))
-    ranks = np.array(ranks); m = ranks.mean(); n = len(ranks)
-    null = rng.integers(1, 7, size=(200000, n)).mean(1)
+        Jalt = z.dJ + S.J_med[z.file]; Js = runs_by_file[z.file]
+        lo_.append(int((Js < Jalt - 1e-9).sum())); eq_.append(int((np.abs(Js - Jalt) <= 1e-9).sum()))
+    lo_, eq_ = np.array(lo_), np.array(eq_); n = len(lo_)
+    mid = 1 + lo_ + eq_ / 2                                   # mid-ranks for exact ties
+    m = mid.mean()
+    null = rng.integers(1, 7, size=(200000, n)).mean(1)       # exact null under exchangeability (no ties)
     p = min(1.0, 2 * min((null <= m).mean(), (null >= m).mean()))
-    rt.append(dict(row=row, n=n, mean_rank=round(m, 2), p=round(p, 4), n_best=int((ranks == 1).sum()), n_worst=int((ranks == 6).sum())))
+    # randomised tie-breaking gives an exactly uniform rank under H0; average the p-value over tie draws
+    pr_ = []
+    for _ in range(200):
+        rr = 1 + lo_ + np.array([rng.integers(0, e + 1) for e in eq_])
+        mm = rr.mean(); pr_.append(min(1.0, 2 * min((null <= mm).mean(), (null >= mm).mean())))
+    fr = np.array([(pr.loc[(pr.row == row) & (pr.file == f)].outside.iloc[0]) for f in q.file])
+    big = (q.dJ.abs() >= .02).values
+    rt.append(dict(row=row, n=n, ties=int((eq_ > 0).sum()), mean_rank=round(m, 2), p=round(p, 4), p_rand=round(float(np.mean(pr_)), 4),
+                   n_better=int(((q.dJ < 0).values & fr & big).sum()), n_worse=int(((q.dJ > 0).values & fr & big).sum())))
 rt = pd.DataFrame(rt); rt.to_csv("results/rank_test.csv", index=False)
-print("\nrank of alternative among 5 NE-HDA seeds (1 = better than all seeds, 6 = worse than all; H0 mean 3.5):")
+print("\nmid-rank of alternative among 5 NE-HDA seeds (H0 mean 3.5); n_better/n_worse: outside the seed range and |dJ| >= 0.02:")
 print(rt.to_string())
