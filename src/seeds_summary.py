@@ -45,14 +45,15 @@ for lab, k in cmp_.items():
             J = b[f]["J"]; pr.append(dict(row=lab, kind="model", file=f, dJ=J - S.J_med[f],
                                           outside=(J < S.J_min[f]) or (J > S.J_max[f]), better=J < S.J_min[f], worse=J > S.J_max[f]))
 for v, lab in [("norecovery", "- recovery"), ("noescal", "- escalation"), ("nocooling", "- cooling growth"),
-               ("nolocalcap", "- local Cp"), ("nonetwork", "- network")]:
+               ("nolocalcap", "- local Cp"), ("nonetwork", "- network"), ("novsensor", "- voltage divider"),
+               ("2lg", "2LG equivalent")]:
     b = load(f"results/fits_abl_{v}_p*.jsonl")
     for f in files:
         if f in b:
             J = b[f]["J"]; pr.append(dict(row=lab, kind="ablation", file=f, dJ=J - S.J_med[f],
                                           outside=(J < S.J_min[f]) or (J > S.J_max[f]), better=J < S.J_min[f], worse=J > S.J_max[f]))
 # network ablation with u0 removed from the objective (fair test on i and dv); reference = full model, same objective
-a = load("results/fits_abl_full_nou0.jsonl"); b = load("results/fits_abl_nonetwork_nou0.jsonl")
+a = load("results/fits_abl_full_nou0_p*.jsonl"); b = load("results/fits_abl_nonetwork_nou0_p*.jsonl")
 for f in files:
     if f in a and f in b:
         pr.append(dict(row="- network (J w/o u0)", kind="ablation", file=f, dJ=b[f]["J"] - a[f]["J"],

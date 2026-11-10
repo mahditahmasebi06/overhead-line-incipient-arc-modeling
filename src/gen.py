@@ -1,7 +1,7 @@
 """Stochastic event generator for NE-HDA + distributional validation.
 
 1. Parameter sets identified per record (one representative per duplicate cluster) are grouped by
-   physical loop class: ground-isolated (kappa < 0.5), ground-compensated (kappa >= 0.5), phase-phase.
+   loop class: ground (coil-grounded return path) or phase-phase.
 2. Marginals: for every parameter (in its search-space scale, log10 where applicable) the best of
    {normal, skew-normal, logistic, scaled beta on the bounds} by AIC.
 3. Dependence: Gaussian copula on normal scores (rank correlation preserved).  'independent' = marginals only.

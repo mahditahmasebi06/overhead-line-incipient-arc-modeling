@@ -9,9 +9,9 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import LogNorm, TwoSlopeNorm
 import model as M
 S.setup()
-PL = {"delta_ms": r"$\delta$", "R": r"$R$", "L": r"$L$", "Cp": r"$C_p$", "C0": r"$C_0$", "kappa": r"$\kappa$", "G": r"$G$",
+PL = {"delta_ms": r"$\delta$", "rho": r"$R/X$", "L": r"$L$", "Cp": r"$C_p$", "C0": r"$C_0$", "G": r"$G$",
       "alpha": r"$\alpha$", "beta": r"$\beta$", "tau": r"$\tau$", "P0": r"$P_0$", "tauP": r"$\tau_P$", "Umin": r"$U_{\min}$",
-      "dU": r"$\Delta U$", "tau_r": r"$\tau_r$", "tau_ct": r"$\tau_{ct}$"}
+      "dU": r"$\Delta U$", "tau_r": r"$\tau_r$", "tau_ct": r"$\tau_{ct}$", "tau_vd": r"$\tau_{vd}$"}
 
 # ============================================================== figure A
 ci = pd.read_csv("results/ci_subtype.csv")
@@ -23,9 +23,9 @@ A1 = np.array([[ci[(ci["sub"] == s) & (ci.idx == key.get(c, c))].med_clu.squeeze
 rows1 = [f"{'SIF' if s < 2 else 'MIF'} {s} ({ncl[s]} ev.)" for s in range(4)]
 pr = pd.read_csv("results/paired.csv"); st = pd.read_csv("results/seed_stats.csv").set_index("file")
 fo = sorted(st.index, key=lambda f: (st.loc[f, "sub"], f))
-rord = ["Mayr", "Cassie", "Schwarz", "Kizilcay", "- network", "- network (J w/o u0)", "- recovery", "- escalation",
+rord = ["Mayr", "Cassie", "Schwarz", "Kizilcay", "- network", "- network (J w/o u0)", "- voltage divider", "2LG equivalent", "- recovery", "- escalation",
         "- cooling growth", "- local Cp"]
-rlab = ["Mayr gap", "Cassie gap", "Schwarz gap", "Kizilcay gap", r"$-$ network", r"$-$ network (no $u_0$ in $J$)",
+rlab = ["Mayr gap", "Cassie gap", "Schwarz gap", "Kizilcay gap", r"$-$ network", r"$-$ network (no $u_0$ in $J$)", r"$-$ capacitive divider", "2LG equivalent",
         r"$-$ recovery", r"$-$ escalation", r"$-$ cooling growth", r"$-$ local $C_p$"]
 D = np.full((len(rord), len(fo)), np.nan); O = np.zeros_like(D, bool)
 for i, rw in enumerate(rord):
@@ -34,7 +34,7 @@ for i, rw in enumerate(rord):
         if len(q): D[i, j] = q.dJ.iloc[0]; O[i, j] = bool(q.outside.iloc[0])
 SR = st.loc[fo, "J_range"].values[None]
 
-fig = plt.figure(figsize=(S.COL2, 2.45))
+fig = plt.figure(figsize=(S.COL2, 2.8))
 axa = fig.add_axes([.085, .13, .25, .72]); axb = fig.add_axes([.505, .235, .44, .615]); axs = fig.add_axes([.505, .135, .44, .062])
 S.heat(axa, A1, rows1, lab, vmin=0, vmax=1, fmt="{:.2f}", fsz=6.8, cbar_label="median EI over independent events")
 axa.set_title("(a) Fit quality by subtype", loc="left", pad=4)

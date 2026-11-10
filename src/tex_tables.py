@@ -24,14 +24,8 @@ df = pd.read_csv("results/phys_table.csv")
 cl = df.groupby(["sub", "grp"]).median(numeric_only=True).reset_index()
 out = []
 for s in range(4):
-    g = cl[cl["sub"] == s]; gg = g[g.ground > 0]
-    k = f"{gg.kappa.median():.2f}" if len(gg) else "--"
-    if s == 0: k += "$^\\ast$"
-    out.append(f"{nm[s]} & {g.EIv_mod.median():.2f} & {g.EIv_nof.median():.2f} & ${g.peak_bias.median():+.2f}$ & {k} & {g.tau_ms.median():.2f}\\\\")
-out.append(f"All & {cl.EIv_mod.median():.2f} & {cl.EIv_nof.median():.2f} & ${cl.peak_bias.median():+.2f}$ & & \\\\")
+    g = cl[cl["sub"] == s]
+    out.append(f"{nm[s]} & {g.EIv_mod.median():.2f} & {g.EIv_nof.median():.2f} & ${g.peak_bias.median():+.2f}$ & {g.tau_ms.median():.2f} & {g.tau_vd_ms.median():.0f}\\\\")
+out.append(f"All & {cl.EIv_mod.median():.2f} & {cl.EIv_nof.median():.2f} & ${cl.peak_bias.median():+.2f}$ & {cl.tau_ms.median():.2f} & {cl.tau_vd_ms.median():.0f}\\\\")
 open("results/tex_physrows.tex", "w").write("\n".join(out).replace("$+0.00$", "$\\phantom{-}0.00$"))
 print("\n".join(out))
-g = cl[cl.ground > 0]
-print("ground events:", len(g), " compensated:", int((g.kappa >= .5).sum()), " sub3 comp/iso:",
-      int(((g["sub"] == 3) & (g.kappa >= .5)).sum()), int(((g["sub"] == 3) & (g.kappa < .5)).sum()),
-      " sub0 ground ev:", int((g["sub"] == 0).sum()))

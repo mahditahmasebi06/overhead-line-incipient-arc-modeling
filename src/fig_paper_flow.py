@@ -1,5 +1,5 @@
 """Fig. 2: modelling, identification and validation workflow."""
-import sys; sys.path.insert(0, __file__.rsplit('/', 1)[0])
+import sys; sys.path.insert(0, 'src')
 import figstyle as S
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
@@ -23,13 +23,13 @@ def arrow(x1, y1, x2, y2):
 W, H = 22.6, 17.6
 top, bot = 22.2, 1.2
 xs = [.6, 25.7, 50.8, 75.9]
-box(xs[0], top, W, H, '1', 'Field records', ['82 SIF/MIF records, 69 events', '4096 Hz, 320-ms records', r'$i_a,i_b,i_c,i_n$; $v_a,v_b,v_c$', 'per-phase p.u. normalization'])
+box(xs[0], top, W, H, '1', 'Field records', ['82 SIF/MIF records, 69 events', '103 overhead lines (10 kV)', 'Rogowski coil, capac. divider', '4096 Hz; coil-grounded'])
 box(xs[1], top, W, H, '2', 'Pre-processing', ['onset: superimposed currents', 'pre-fault LS fit over 2 cycles', r'$\rightarrow e(t)$, $i$, $\Delta v$, $u_0$, triggers', 'ground / phase-phase loop'])
-box(xs[2], top, W, H, '3', 'NE-HDA simulation', ['breakdown, Mayr arc,', 'extinction, dielectric recovery', r'$R,L,C_p$; $C_0\parallel\kappa\parallel G$; CT', r'backward Euler, $h=15.3\,\mu$s'], hot=True)
-box(xs[3], top, W, H, '4', 'Identification', ['differential evolution', r'seeds from data: $LC_p$, $C_0$, $\kappa$', r'$J$: EI$_i$, EI$_q$, EI$_{dv}$ (+EI$_{u0}$)', 'best of 3 runs per record'], hot=True)
-box(xs[3], bot, W, H, '5', 'Identified model', ['16 (ground) / 12 (ph-ph)', 'constant over the event', r'$\kappa$: isolated / compensated', 'free run between breakdowns'])
+box(xs[2], top, W, H, '3', 'NE-HDA simulation', ['breakdown, Mayr arc,', 'extinction, dielectric recovery', r'$R,L,C_p$; $C_0\parallel$coil$\parallel G$', r'sensors $\mathcal{H}_{ct}$, $\mathcal{H}_{vd}$; $h=15.3\,\mu$s'], hot=True)
+box(xs[3], top, W, H, '4', 'Estimation', ['differential evolution', r'seeds from data: $LC_p$, $C_0$', r'$J$: EI$_i$, EI$_q$, EI$_{dv}$ (+EI$_{u0}$)', 'warm start, 80 generations'], hot=True)
+box(xs[3], bot, W, H, '5', 'Fitted model', ['16 (ground) / 13 (ph-ph)', 'constant over the event', 'coil tuned to resonance', 'free run between breakdowns'])
 box(xs[2], bot, W, H, '6', 'Evaluation', [r'literature: EI$_i$, EI$_v$, EI$_{h1}$, $R^2$', r'proposed: EI$_q$, EI$_{dv}$, EI$_{u0}$', 'per active 82-sample cycle', 'cluster-bootstrap CIs'])
-box(xs[1], bot, W, H, '7', 'Identifiability', ['mechanism ablation', 'classical arc models', r'blind recovery, $J$ slices', '5 optimizer seeds'])
+box(xs[1], bot, W, H, '7', 'Estimability', ['mechanism ablation', 'classical arc models', r'blind recovery, $J$ slices', '5 seeds; sensor, 2LG tests'])
 box(xs[0], bot, W, H, '8', 'Stochastic generator', ['AIC-selected marginals', 'Gaussian copula on ranks', 'bootstrapped breakdown times', 'held-out two-sample KS'])
 for k in range(3):
     arrow(xs[k] + W + .5, top + H / 2, xs[k + 1] - .5, top + H / 2)

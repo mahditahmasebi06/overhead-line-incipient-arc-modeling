@@ -9,7 +9,7 @@ rows = []
 for r in recs:
     p = M.decode(np.array(r["theta"])[None], r["ground"])
     d = {k: float(v[0]) for k, v in p.items()}
-    loop = ("ground-compensated" if d["kappa"] >= 0.5 else "ground-isolated") if r["ground"] else "phase-phase"
+    loop = "ground" if r["ground"] else "phase-phase"
     f_ring = 1 / (2 * np.pi * np.sqrt(d["L"] * d["Cp"]))
     rows.append(dict(file=r["file"], sub=r["sub"], grp=int(groups[r["file"] - 1]), loop=loop,
                      EI_i=r["EI_i"], EI_q=r.get("EI_q", np.nan), EI_dv=r["EI_dv"], EI_v=r["EI_v"], EI_u0=r.get("EI_u0", np.nan),
@@ -24,10 +24,10 @@ print("records:", len(df), " groups:", df.grp.nunique())
 print("\n== EI by subtype (median [IQR]) ==")
 for s, g in df.groupby("sub"):
     print(s, len(g), {c: f"{g[c].median():.3f} [{g[c].quantile(.25):.3f}-{g[c].quantile(.75):.3f}]" for c in ei_cols if g[c].notna().any()})
-print("\n== EI by identified loop class ==")
+print("\n== EI by loop ==")
 for s, g in df.groupby("loop"):
     print(s, len(g), {c: f"{g[c].median():.3f}" for c in ei_cols if g[c].notna().any()})
 print("\n== all: median", {c: round(df[c].median(), 3) for c in ei_cols}, " mean", {c: round(df[c].mean(), 3) for c in ei_cols})
 print("\n== physical parameters (median) by subtype ==")
-print(df.groupby("sub")[["p_kappa", "p_C0", "p_L", "p_Cp", "f_ring", "p_tau", "p_P0", "p_tauP", "p_Umin", "p_dU", "p_tau_r", "strikes", "p_tau_ct"]].median())
+print(df.groupby("sub")[["p_C0", "p_L", "p_Cp", "f_ring", "p_tau", "p_P0", "p_tauP", "p_Umin", "p_dU", "p_tau_r", "strikes", "p_tau_ct"]].median())
 print(pd.crosstab(df["sub"], df["loop"]))

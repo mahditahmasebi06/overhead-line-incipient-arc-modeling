@@ -1,5 +1,5 @@
 """Fig. 4: measured vs identified outputs, one record per subtype (record closest to the subtype-median EI_q)."""
-import sys, json; sys.path.insert(0, __file__.rsplit('/', 1)[0]); import numpy as np, pandas as pd, fit as F
+import sys, json; sys.path.insert(0, 'src'); import numpy as np, pandas as pd, fit as F
 import figstyle as S
 import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
@@ -42,7 +42,7 @@ for r, f in enumerate(pick):
                 fontsize=8, ha='left', va='bottom', weight='bold')
 h = [Line2D([], [], color=S.INK, lw=1.2), Line2D([], [], color=S.MODEL, lw=1.4), Patch(color=S.SHADE),
      Line2D([], [], color=S.MARK, ls=(0, (1.5, 1.5)), lw=1)]
-fig.legend(h, ['measured', 'NE-HDA (identified)', 'evaluated (active) cycles', 'exogenous re-breakdown'],
+fig.legend(h, ['measured', 'NE-HDA (fitted)', 'evaluated (active) cycles', 'exogenous re-breakdown'],
            loc='lower center', ncol=4, bbox_to_anchor=(.5, 0), columnspacing=1.6)
 S.save(fig, 'fig_fits')
 print(pick)

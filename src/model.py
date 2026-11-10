@@ -3,8 +3,9 @@
 Superimposed network seen from the fault point (p.u. voltage, A current, s time):
     fault node:   C_p du/dt = i_s - i_a                         local shunt capacitance (cable section at the fault)
     series path:  L di_s/dt = -u - R i_s - v_c                  source/line impedance between bus and fault
-    return path:  C_0 dv_c/dt = i_s - i_L - G v_c,  di_L/dt = kappa w50^2 C_0 v_c
-                  (zero-sequence capacitance, arc-suppression coil with compensation degree kappa,
+    return path:  C_0 dv_c/dt = i_s - i_L - G v_c,  di_L/dt = w50^2 C_0 v_c
+                  (zero-sequence capacitance, arc-suppression coil tuned to resonance with C_0 - the networks
+                   of the dataset are documented as coil-grounded, the detuning is not documented and neglected -,
                    losses G; ground loops only - for phase-to-phase loops v_c = 0)
     gap voltage:  u_gap = e(t) + u        (e = pre-fault loop voltage at the fault, extrapolated)
     arc current:  i_a = g u_gap  while the gap conducts, 0 otherwise
@@ -16,6 +17,8 @@ Gap dielectric dynamics (hybrid switching):
     k = number of strikes so far (including exogenous triggers);  re-strike when |u_gap| >= U_b(t) after a dead
     time of one sample.  Implementation constants: g = G_IGN at a strike, g <= exp(LNG_MAX), ln g step clipped to
     +-50 per substep, P(t) exponent clipped at 50.
+Series resistance: R = rho w50 L with rho = R/X of the loop in [0.1, 2] (10-kV overhead lines and distribution
+    transformers); a free R traded off against the arc voltage and was not estimable.
 Current transformer: first-order high-pass with time constant tau_ct (unipolar charge pulses leave a tail).
 Observed (feeder-head) outputs:
     current  i_obs = (1-alpha) i_s + alpha (i_L + G v_c) = i_s - alpha C_0 dv_c/dt
@@ -35,29 +38,32 @@ G_EXT = 1e-2
 U_INF = 3.0
 LNG_MAX = np.log(1e4)
 W50 = 2 * np.pi * 50.0
+KAPPA = 1.0          # compensation degree of the arc-suppression coil (fixed: resonant grounding)
 
-PARAMS_GROUND = [("delta_ms", -1.0, 1.0, False), ("R", -5, -1, True), ("L", -8, -3, True),
-                 ("Cp", -6, -1, True), ("C0", -4, 0, True), ("kappa", 0.0, 1.5, False), ("G", -3, 3, True),
+PARAMS_GROUND = [("delta_ms", -1.0, 1.0, False), ("rho", -1, 0.3, True), ("L", -8, -3, True),
+                 ("Cp", -6, -1, True), ("C0", -4, 0, True), ("G", -3, 3, True),
                  ("alpha", 0.0, 0.95, False), ("beta", 0.0, 1.0, False),
                  ("tau", -6, -2, True), ("P0", -1, 3, True), ("tauP", -3, 1, True),
-                 ("Umin", 0.0, 2.0, False), ("dU", 0.0, 1.0, False), ("tau_r", -4, 0, True), ("tau_ct", -2, 1, True)]
-PARAMS_PP = [("delta_ms", -1.0, 1.0, False), ("R", -5, -1, True), ("L", -8, -3, True),
+                 ("Umin", 0.0, 2.0, False), ("dU", 0.0, 1.0, False), ("tau_r", -4, 0, True), ("tau_ct", -2, 1, True),
+                 ("tau_vd", -3, 1, True)]
+PARAMS_PP = [("delta_ms", -1.0, 1.0, False), ("rho", -1, 0.3, True), ("L", -8, -3, True),
              ("Cp", -6, -1, True), ("beta", 0.0, 1.0, False), ("tau", -6, -2, True), ("P0", -1, 3, True),
-             ("tauP", -3, 1, True), ("Umin", 0.0, 2.0, False), ("dU", 0.0, 1.0, False), ("tau_r", -4, 0, True), ("tau_ct", -2, 1, True)]
+             ("tauP", -3, 1, True), ("Umin", 0.0, 2.0, False), ("dU", 0.0, 1.0, False), ("tau_r", -4, 0, True), ("tau_ct", -2, 1, True),
+             ("tau_vd", -3, 1, True)]
 
 
 # ---- classical black-box arc models used as baselines (same network, same exogenous triggers,
 #      constant parameters, no dielectric logic): Mayr, Cassie, Schwarz, Kizilcay-Pniok
-NET_G = [("delta_ms", -1.0, 1.0, False), ("R", -5, -1, True), ("L", -8, -3, True), ("Cp", -6, -1, True),
-         ("C0", -4, 0, True), ("kappa", 0.0, 1.5, False), ("G", -3, 3, True), ("alpha", 0.0, 0.95, False),
+NET_G = [("delta_ms", -1.0, 1.0, False), ("rho", -1, 0.3, True), ("L", -8, -3, True), ("Cp", -6, -1, True),
+         ("C0", -4, 0, True), ("G", -3, 3, True), ("alpha", 0.0, 0.95, False),
          ("beta", 0.0, 1.0, False)]
-NET_P = [("delta_ms", -1.0, 1.0, False), ("R", -5, -1, True), ("L", -8, -3, True), ("Cp", -6, -1, True),
+NET_P = [("delta_ms", -1.0, 1.0, False), ("rho", -1, 0.3, True), ("L", -8, -3, True), ("Cp", -6, -1, True),
          ("beta", 0.0, 1.0, False)]
 ARC_BASE = {"mayr": [("tau", -6, -2, True), ("P0", -1, 3, True)],
             "cassie": [("tau", -6, -2, True), ("Uc", -2, 0.5, True)],
             "schwarz": [("tau", -6, -2, True), ("P0", -1, 3, True), ("a", -1.0, 1.0, False), ("b", -1.0, 1.0, False)],
             "kizilcay": [("tau", -6, -2, True), ("ua", -2, 0.5, True), ("r0", -5, -1, True)]}
-CT = [("tau_ct", -2, 1, True)]
+CT = [("tau_ct", -2, 1, True), ("tau_vd", -3, 1, True)]
 
 
 def spec(ground, arc="hybrid"):
@@ -80,9 +86,14 @@ def decode(theta, ground, arc="hybrid"):
         v = theta[:, j]
         out[name] = 10.0 ** v if lg else v
     S = theta.shape[0]
+    if "rho" in out:                       # series resistance tied to the series reactance: R = rho * w50 * L
+        out["R"] = out["rho"] * W50 * out["L"]
     if not ground:
-        out.update(C0=np.full(S, np.inf), kappa=np.zeros(S), G=np.zeros(S), alpha=np.zeros(S))
+        out.update(C0=np.full(S, np.inf), G=np.zeros(S), alpha=np.zeros(S))
     return out
+
+
+INTERNAL = {}
 
 
 def simulate(theta, ground, e, n_start, n0, triggers=(), mech=None):
@@ -104,7 +115,7 @@ def simulate(theta, ground, e, n_start, n0, triggers=(), mech=None):
     Cpinv = 1.0 / p["Cp"] if mech["local_cap"] else np.full(S, 1.0 / 1e-7)   # tiny C_p ~ no local cap
     net = ground and mech["network"]
     C0inv = 1.0 / p["C0"] if net else np.zeros(S)
-    Gam = p["kappa"] * W50 ** 2 * p["C0"] if net else np.zeros(S)
+    Gam = KAPPA * W50 ** 2 * p["C0"] if net else np.zeros(S)
     Gc = p["G"] if net else np.zeros(S)
     alpha = p["alpha"] if net else np.zeros(S)
     t0 = n0 + p["delta_ms"] * 1e-3 * FS
@@ -119,10 +130,18 @@ def simulate(theta, ground, e, n_start, n0, triggers=(), mech=None):
     e_ext = np.append(e, e[-1])
     a_ct = p["tau_ct"] / (p["tau_ct"] + 1.0 / FS) if mech.get("ct", True) else np.ones(S)
     y_ct = np.zeros(S); x_prev = np.zeros(S)
+    # capacitive (space) voltage divider: first-order high-pass with time constant tau_vd (Xiong et al.: the
+    # measured voltages drift because the measuring capacitor charges and discharges)
+    vs = mech.get("vsensor", True)
+    a_vd = p["tau_vd"] / (p["tau_vd"] + 1.0 / FS) if vs else np.ones(S)
+    y_dv = np.zeros(S); xdv_prev = np.zeros(S); y_u0 = np.zeros(S); xu0_prev = np.zeros(S)
     hL = h / L; hC0 = h * C0inv; hCp = h * Cpinv
     bden = 1.0 / (1.0 + h * Gc * C0inv)
+    rec_int = mech.get("internal", False)            # also return fault-point quantities (gap voltage, arc current)
+    if rec_int:
+        INTERNAL.clear(); INTERNAL.update(u_gap=np.zeros((S, Ls)), i_arc=np.zeros((S, Ls)), g=np.zeros((S, Ls)))
     for n in range(n_start, Ls):
-        i_begin = i.copy(); i_avg = np.zeros(S)
+        i_begin = i.copy(); i_avg = np.zeros(S); ia_avg = np.zeros(S)
         for k in range(SUB):
             tn = n + k / SUB; ts = tn / FS
             ev = e_ext[n] + (e_ext[n + 1] - e_ext[n]) * ((k + 1) / SUB)
@@ -142,6 +161,7 @@ def simulate(theta, ground, e, n_start, n0, triggers=(), mech=None):
                 fired |= strike; arc |= strike; n_str += strike
                 lng = np.where(strike, np.log(G_IGN), lng)
             g = np.where(arc, np.exp(lng), 0.0)
+            if rec_int: ia_avg += g * (ev + u) / SUB
             # --- implicit step for (i_s, u, v_c) ---
             k2 = hCp * g
             a = 1.0 / (1.0 + k2)
@@ -172,12 +192,18 @@ def simulate(theta, ground, e, n_start, n0, triggers=(), mech=None):
                 arc &= ~ext; t_ext = np.where(ext, ts, t_ext)
                 U_start = np.where(ext, np.maximum(Umin + dU * (n_str - 1), 1.05 * np.abs(ugap)), U_start)
         didt = (i - i_begin) * FS
+        if rec_int:
+            INTERNAL["u_gap"][:, n] = e_ext[n + 1] + u; INTERNAL["i_arc"][:, n] = ia_avg
+            INTERNAL["g"][:, n] = np.where(arc, np.exp(lng), 0.0)
         x_true = (1 - alpha) * i_avg + alpha * (iL + Gc * vc) if net else i_avg
         y_ct = a_ct * (y_ct + x_true - x_prev); x_prev = x_true          # first-order CT (high-pass) response
         i_obs[:, n] = y_ct
+        x_dv = -vc - beta * (R * i_avg + L * didt)
+        y_dv = a_vd * (y_dv + x_dv - xdv_prev); xdv_prev = x_dv
+        dv_obs[:, n] = y_dv
         if net:
-            u0[:, n] = -vc
-        dv_obs[:, n] = -vc - beta * (R * i_avg + L * didt)
+            y_u0 = a_vd * (y_u0 + (-vc) - xu0_prev); xu0_prev = -vc
+            u0[:, n] = y_u0
     return i_obs, dv_obs, u0, n_str
 
 

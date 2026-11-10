@@ -19,17 +19,18 @@ for l in open(src):
     pk = np.log10(np.abs(io[0, w]).max() + 1e-9) - np.log10(np.abs(ev["i_m"][w]).max() + 1e-9)
     p = M.decode(th[None], ev["ground"])
     rows.append(dict(file=f, grp=int(groups[f - 1]), sub=r["sub"], ground=ev["ground"], EIv_nof=ei_nof, EIv_mod=ei_mod,
-                     peak_bias=pk, kappa=float(p["kappa"][0]) if ev["ground"] else np.nan, tau_ms=float(p["tau"][0]) * 1e3,
-                     tau_sub=float(p["tau"][0]) < h, J=r["J"]))
+                     peak_bias=pk, damp0=float(p["G"][0] / (M.W50 * p["C0"][0])) if ev["ground"] else np.nan, tau_ms=float(p["tau"][0]) * 1e3,
+                     tau_sub=float(p["tau"][0]) < h, J=r["J"], tau_vd_ms=float(p["tau_vd"][0]) * 1e3))
 df = pd.DataFrame(rows); df.to_csv("results/phys_table.csv", index=False)
 cl = df.groupby(["sub", "grp"]).median(numeric_only=True).reset_index()
-out = cl.groupby("sub")[["EIv_mod", "EIv_nof", "peak_bias", "kappa", "tau_ms"]].median()
-out.loc["all"] = cl[["EIv_mod", "EIv_nof", "peak_bias", "kappa", "tau_ms"]].median()
+out = cl.groupby("sub")[["EIv_mod", "EIv_nof", "peak_bias", "damp0", "tau_ms", "tau_vd_ms"]].median()
+out.loc["all"] = cl[["EIv_mod", "EIv_nof", "peak_bias", "damp0", "tau_ms", "tau_vd_ms"]].median()
 out["n_ev"] = list(cl.groupby("sub").size()) + [len(cl)]
 out["n_ground_ev"] = list(cl.groupby("sub").ground.sum()) + [int(cl.ground.sum())]
 pd.set_option("display.width", 200)
 print(out.round(3).to_string())
 print("tau below sub-step:", int(df.tau_sub.sum()), "records")
-# compensated / isolated split per subtype among ground events
+# zero-sequence damping d0 = G/(w C0) of the coil-grounded return path (ground events)
 g = cl[cl.ground > 0]
-print(g.assign(comp=g.kappa >= .5).groupby("sub").comp.agg(["sum", "size"]))
+print("ground events:", len(g), " median d0:", round(g.damp0.median(), 3), " d0 > 0.2:", int((g.damp0 > .2).sum()))
+print(g.groupby("sub").damp0.describe().round(3))

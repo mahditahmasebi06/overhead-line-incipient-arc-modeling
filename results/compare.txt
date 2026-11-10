@@ -1,0 +1,12 @@
+records: 15
+                       J   EI_i   EI_v  EI_h1   R2_i   R2_v   EI_q  EI_dv  EI_u0  n_par
+model                                                                                  
+Cassie             1.867  0.979  0.078  0.755  0.033  0.646  0.902  0.579  0.171   12.0
+Kizilcay           1.836  1.000  0.157  0.860 -0.006  0.646  0.856  0.580  0.283   13.0
+Mayr               1.847  0.962  0.099  0.734  0.001  0.648  0.855  0.580  0.169   12.0
+NE-HDA (proposed)  1.844  0.945  0.105  0.755  0.002  0.656  0.901  0.572  0.174   16.0
+Schwarz            1.837  0.988  0.130  0.764  0.001  0.647  0.943  0.579  0.249   14.0
+Mayr: median dJ vs proposed +0.005, proposed better on 4/15, worse on 3
+Cassie: median dJ vs proposed +0.003, proposed better on 6/15, worse on 4
+Schwarz: median dJ vs proposed +0.034, proposed better on 9/15, worse on 3
+Kizilcay: median dJ vs proposed +0.036, proposed better on 8/15, worse on 3

@@ -15,15 +15,15 @@ items = []
 for g, r in best.items():
     ev = F.prepare(X[r["file"] - 1]); th = np.array(r["theta"])
     p = M.decode(th[None], r["ground"])
-    cls = ("ground-compensated" if p["kappa"][0] >= 0.5 else "ground-isolated") if r["ground"] else "phase-phase"
+    cls = "ground" if r["ground"] else "phase-phase"      # all networks are resonant-grounded (Xiong et al.)
     items.append(dict(g=g, file=r["file"], cls=cls, ev=ev, theta=th, ground=r["ground"],
                       trig_off=[t - ev["n0"] for t in ev["triggers"]], real=Gm.real_stats(ev)))
-print({c: sum(1 for it in items if it["cls"] == c) for c in ["ground-isolated", "ground-compensated", "phase-phase"]})
+print({c: sum(1 for it in items if it["cls"] == c) for c in ["ground", "phase-phase"]})
 
 STAT = ["log_peak", "duration_cyc", "pulses", "pow", "dv_max", "u0_end"]
 rows = []; fams = []
 rng = np.random.default_rng(11)
-for cls in ["ground-isolated", "ground-compensated", "phase-phase"]:
+for cls in ["ground", "phase-phase"]:
     C = [it for it in items if it["cls"] == cls]; ground = C[0]["ground"]
     bnd = M.bounds(ground)
     full = Gm.Generator(np.array([it["theta"] for it in C]), bnd, copula=True)

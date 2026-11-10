@@ -1,5 +1,5 @@
 """Fig. 1: four field scenarios (one per subtype) - phase/neutral currents and normalised voltages with u0."""
-import sys; sys.path.insert(0, __file__.rsplit('/', 1)[0]); import numpy as np, events as E
+import sys; sys.path.insert(0, 'src'); import numpy as np, events as E
 import figstyle as S
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D

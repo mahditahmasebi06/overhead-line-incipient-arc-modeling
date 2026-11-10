@@ -6,7 +6,7 @@ import os, sys, json, copy, numpy as np, pandas as pd
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 import fit as F, model as M
 
-X = np.load("data/raw.npz")["X"]
+X = np.load("data/raw.npz" if os.path.exists("data/raw.npz") else "data/raw.npz")["X"]
 fin = {json.loads(l)["file"]: json.loads(l) for l in open("results/fits_final.jsonl")}
 files = [int(a) for a in open("results/abl_files.txt").read().strip().split(",")]
 steps = np.array([-.1, .1]); rows = []; floor = []

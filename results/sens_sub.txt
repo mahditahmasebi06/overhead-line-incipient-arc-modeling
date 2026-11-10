@@ -1,0 +1,36 @@
+12
+188
+82
+28
+198
+106
+200
+202
+75
+216
+212
+4
+6
+179
+178
+           dJ10  dJ10_sub64
+p                          
+C0        2.269       2.478
+L         1.873       1.884
+tau       1.326       1.754
+delta_ms  0.772       0.866
+Cp        0.425       0.431
+G         0.193       0.195
+rho       0.168       0.212
+tau_ct    0.167       0.036
+alpha     0.115       0.115
+P0        0.100       0.279
+beta      0.057       0.057
+tau_vd    0.055       0.035
+tauP      0.004       0.001
+Umin      0.000       0.000
+dU        0.000       0.000
+tau_r     0.000       0.000
+Spearman of per-parameter medians: 0.956
+flat (<1e-3) fraction sub64: {'C0': 0.0, 'G': 0.0, 'L': 0.0, 'P0': 0.0, 'alpha': 0.0, 'tau_ct': 0.0, 'tau': 0.0, 'delta_ms': 0.0, 'Cp': 0.07, 'rho': 0.07, 'tau_vd': 0.2, 'beta': 0.2, 'tauP': 0.4, 'Umin': 0.8, 'dU': 0.87, 'tau_r': 0.87}
+discretization floor J (16 vs 64 substeps): median 0.199 range 0.01 1.913

@@ -4,7 +4,7 @@ import os, sys, json, glob, numpy as np, pandas as pd
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 import fit as F, model as M
 
-X = np.load("data/raw.npz")["X"]
+X = np.load("data/raw.npz" if os.path.exists("data/raw.npz") else "data/raw.npz")["X"]
 
 
 def r2(x, xh, cycles, org):

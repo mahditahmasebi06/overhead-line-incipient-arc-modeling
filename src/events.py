@@ -44,7 +44,9 @@ def onset(I):
     return k * hc + int(np.argmax(seg > 0.5 * seg.max()))
 
 
-def extract(raw):
+def extract(raw, multiphase=None):
+    """multiphase: dataset label (True for multi-phase subtypes 0, 2, 3; False for single-phase subtype 1).
+    Ground events of a multi-phase subtype are modelled as two-phase-to-ground (2LG) loops."""
     x = raw.astype(np.float64); L = len(x); t = np.arange(L) / FS
     I, V = x[:, :4], x[:, 4:7]
     n0 = onset(I)
@@ -62,10 +64,15 @@ def extract(raw):
     if ground:
         c = [abs(np.dot(dI[w, k], dI[w, 3])) / (np.linalg.norm(dI[w, k]) * np.linalg.norm(dI[w, 3]) + EPS)
              * rms[k] for k in range(3)]
-        p = int(np.argmax(c)); q = None
+        order = [int(k) for k in np.argsort(c)[::-1]]
+        p = order[0]; q = None
         e = E[:, p]
         i_m = dI[:, 3].copy()
         v_m = Vn[:, p]
+        if multiphase:                                   # 2LG: bonded faulted pair, driving voltage (E_p+E_q)/2
+            q = order[1]
+            e = 0.5 * (E[:, p] + E[:, q])
+            v_m = 0.5 * (Vn[:, p] + Vn[:, q])
         u0 = Vn.mean(1) - E.mean(1)                     # neutral displacement (superimposed), p.u.
     else:
         p, q = [int(k) for k in np.argsort(rms[:3])[::-1][:2]]
@@ -95,4 +102,5 @@ def extract(raw):
             prev = c
         eps.append((start, prev))
     return dict(n0=n0, t=t, e=e, i_m=i_m, v_m=v_m, dv_m=v_m - e, u0=u0, ground=bool(ground), p=p, q=q,
-                active=active, episodes=eps, org=org, E=E, Vn=Vn, dI=dI, sign=int(s))
+                active=active, episodes=eps, org=org, E=E, Vn=Vn, dI=dI, sign=int(s),
+                loop=('2LG' if (ground and multiphase) else 'SLG') if ground else 'LL')

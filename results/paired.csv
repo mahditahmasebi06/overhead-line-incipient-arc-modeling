@@ -1,139 +1,159 @@
 row,kind,file,dJ,outside,better,worse
-Mayr,model,4,-0.24214834880397085,True,True,False
-Mayr,model,6,0.12188949630983359,True,False,True
-Mayr,model,12,-0.24206670649593498,False,False,False
-Mayr,model,28,-0.0020246831899735085,False,False,False
-Mayr,model,75,0.10976342517435311,True,False,True
-Mayr,model,82,-0.0014044057091142648,False,False,False
-Mayr,model,106,-0.0020190823233978694,False,False,False
-Mayr,model,178,0.07547155862138633,True,False,True
-Mayr,model,179,0.003839972562128313,False,False,False
-Mayr,model,188,0.03647076936993465,True,False,True
-Mayr,model,198,-0.027216662206028586,True,True,False
-Mayr,model,200,0.05354325636825408,True,False,True
-Mayr,model,202,0.017975456937363576,False,False,False
-Mayr,model,212,0.03837435624129337,True,False,True
-Mayr,model,216,0.049930656668627726,True,False,True
-Cassie,model,4,-0.2020383415713507,True,True,False
-Cassie,model,6,0.18270117880863745,True,False,True
-Cassie,model,12,-0.004292829780678353,False,False,False
-Cassie,model,28,0.0075214498874811575,True,False,True
-Cassie,model,75,0.4495033151421399,True,False,True
-Cassie,model,82,0.0032616627580304147,True,False,True
-Cassie,model,106,-0.07258271784240644,False,False,False
-Cassie,model,178,0.057578539676800045,False,False,False
-Cassie,model,179,-0.0030218889354585166,True,True,False
-Cassie,model,188,0.04102757906188548,True,False,True
-Cassie,model,198,-0.02006472307166529,True,True,False
-Cassie,model,200,0.011542440884166005,False,False,False
-Cassie,model,202,-0.30302875041183874,True,True,False
-Cassie,model,212,0.04734785486154924,True,False,True
-Cassie,model,216,0.050583441281603414,True,False,True
-Schwarz,model,4,-0.22755140365586346,True,True,False
-Schwarz,model,6,-0.2234615140347045,True,True,False
-Schwarz,model,12,0.015141746269570433,True,False,True
-Schwarz,model,28,0.0030486761177592747,False,False,False
-Schwarz,model,75,0.03406495647511021,True,False,True
-Schwarz,model,82,0.001516549900848263,False,False,False
-Schwarz,model,106,-0.20522211378106892,True,True,False
-Schwarz,model,178,0.05373391972949859,False,False,False
-Schwarz,model,179,0.0021738452584103563,False,False,False
-Schwarz,model,188,0.013783432347543645,True,False,True
-Schwarz,model,198,-0.13969558670197357,True,True,False
-Schwarz,model,200,0.005390438234768702,False,False,False
-Schwarz,model,202,0.02513058282650671,False,False,False
-Schwarz,model,212,0.04102417446114631,True,False,True
-Schwarz,model,216,0.053341360745199906,True,False,True
-Kizilcay,model,4,-0.7001169433733248,True,True,False
-Kizilcay,model,6,0.12638726929009314,True,False,True
-Kizilcay,model,12,-0.11364743845575731,False,False,False
-Kizilcay,model,28,-0.005728323769450316,False,False,False
-Kizilcay,model,75,0.05959851500788149,True,False,True
-Kizilcay,model,82,0.018209421308052143,True,False,True
-Kizilcay,model,106,-0.30967073339151074,True,True,False
-Kizilcay,model,178,-0.1446002960689503,True,True,False
-Kizilcay,model,179,-0.0017267162749399212,False,False,False
-Kizilcay,model,188,0.007314447847788452,True,False,True
-Kizilcay,model,198,-0.06664435211251996,True,True,False
-Kizilcay,model,200,-0.0012092760995798812,False,False,False
-Kizilcay,model,202,0.02684065257840884,False,False,False
-Kizilcay,model,212,0.049535223822931906,True,False,True
-Kizilcay,model,216,0.052154758027415205,True,False,True
-- recovery,ablation,4,-0.035669253226618736,False,False,False
-- recovery,ablation,6,-0.0014000894311099188,False,False,False
-- recovery,ablation,12,-0.32621433232488783,True,True,False
-- recovery,ablation,28,-0.025957706579459394,False,False,False
-- recovery,ablation,75,0.03251872240070863,True,False,True
-- recovery,ablation,82,-0.002466454771705706,False,False,False
-- recovery,ablation,106,0.06345877857703097,False,False,False
-- recovery,ablation,178,0.0708744642304282,False,False,False
-- recovery,ablation,179,-0.006720932283832415,True,True,False
-- recovery,ablation,188,-0.004675257874490857,True,True,False
-- recovery,ablation,198,-0.022387051119279855,True,True,False
-- recovery,ablation,200,-0.006058140656895805,False,False,False
-- recovery,ablation,202,0.023626417959036417,False,False,False
-- recovery,ablation,212,0.03181471383053691,True,False,True
-- recovery,ablation,216,0.03615072439509737,True,False,True
-- escalation,ablation,4,-0.26542636135923736,True,True,False
-- escalation,ablation,6,-0.014575820499000969,False,False,False
-- escalation,ablation,12,-0.001055906948375096,False,False,False
-- escalation,ablation,28,0.005411018360874209,False,False,False
-- escalation,ablation,75,0.02007118696646981,True,False,True
-- escalation,ablation,82,-0.0020100863987395634,False,False,False
-- escalation,ablation,106,0.12516283339740286,True,False,True
-- escalation,ablation,178,0.06072592401384469,False,False,False
-- escalation,ablation,179,-0.00022577688548475194,False,False,False
-- escalation,ablation,188,-0.009287958751323044,True,True,False
-- escalation,ablation,198,-0.22194754983407772,True,True,False
-- escalation,ablation,200,-0.01800854338532698,True,True,False
-- escalation,ablation,202,-0.31645832102677973,True,True,False
-- escalation,ablation,212,0.00239904629335691,False,False,False
-- escalation,ablation,216,-0.03340333700593867,False,False,False
-- cooling growth,ablation,4,-0.0686264582007361,False,False,False
-- cooling growth,ablation,6,0.11062453707175735,True,False,True
-- cooling growth,ablation,12,-0.0015385730539523301,False,False,False
-- cooling growth,ablation,28,-0.003619808788082768,False,False,False
-- cooling growth,ablation,75,-0.0009284968902160129,False,False,False
-- cooling growth,ablation,82,-0.0028637765403058957,False,False,False
-- cooling growth,ablation,106,-0.13626509442260415,False,False,False
-- cooling growth,ablation,178,0.05947361043874366,False,False,False
-- cooling growth,ablation,179,-0.10183289669485829,True,True,False
-- cooling growth,ablation,188,0.009462703384248705,True,False,True
-- cooling growth,ablation,198,-0.014395802593751839,False,False,False
-- cooling growth,ablation,200,0.04175368110127642,False,False,False
-- cooling growth,ablation,202,-0.09173729867398084,False,False,False
-- cooling growth,ablation,212,0.042480617501598705,True,False,True
-- cooling growth,ablation,216,0.006665210835749336,False,False,False
-- local Cp,ablation,4,0.004732187586866221,False,False,False
-- local Cp,ablation,6,0.0025495225497409457,False,False,False
-- local Cp,ablation,12,0.00475907020960431,False,False,False
-- local Cp,ablation,28,-0.010206439504921061,False,False,False
-- local Cp,ablation,75,0.0342425222193391,True,False,True
-- local Cp,ablation,82,-0.002207216388847133,False,False,False
-- local Cp,ablation,106,-0.040090790132683574,False,False,False
-- local Cp,ablation,178,0.2453764131736711,True,False,True
-- local Cp,ablation,179,-0.038898374167959826,True,True,False
-- local Cp,ablation,188,-0.007923406309209069,True,True,False
-- local Cp,ablation,198,-0.011909821219372008,False,False,False
-- local Cp,ablation,200,0.024296156321368834,False,False,False
-- local Cp,ablation,202,-0.005293493836206364,False,False,False
-- local Cp,ablation,212,0.014444497272782242,True,False,True
-- local Cp,ablation,216,-0.0210733608457917,False,False,False
-- network,ablation,4,0.38910114224299974,True,False,True
-- network,ablation,6,0.24113158312369753,True,False,True
-- network,ablation,106,1.1722777250055387,True,False,True
-- network,ablation,178,0.368295121720152,True,False,True
-- network,ablation,179,-0.05131786096117752,True,True,False
-- network,ablation,188,1.1890831343408108,True,False,True
-- network,ablation,198,1.04764389044531,True,False,True
-- network,ablation,200,1.050768735772399,True,False,True
-- network,ablation,202,1.0387445754467095,True,False,True
-- network (J w/o u0),ablation,4,0.7626174854093157,True,False,True
-- network (J w/o u0),ablation,6,0.06256618076004772,False,False,False
-- network (J w/o u0),ablation,106,0.36763305473783503,True,False,True
-- network (J w/o u0),ablation,178,0.2886301210756548,True,False,True
-- network (J w/o u0),ablation,179,-0.30543339769981825,True,True,False
-- network (J w/o u0),ablation,188,0.40886641086202147,True,False,True
-- network (J w/o u0),ablation,198,0.1403289770163516,True,False,True
-- network (J w/o u0),ablation,200,0.10028467095749294,True,False,True
-- network (J w/o u0),ablation,202,0.4446202343762966,True,False,True
+Mayr,model,4,-0.009846315429652197,True,True,False
+Mayr,model,6,0.018445522303875972,False,False,False
+Mayr,model,12,-0.0670865695837044,False,False,False
+Mayr,model,28,0.0029924534107013123,False,False,False
+Mayr,model,75,0.015111395094773883,True,False,True
+Mayr,model,82,0.00040077072790434265,False,False,False
+Mayr,model,106,0.11936493711727003,True,False,True
+Mayr,model,178,0.012927630551008207,False,False,False
+Mayr,model,179,-0.15171447179371622,True,True,False
+Mayr,model,188,-0.0025139046211672955,False,False,False
+Mayr,model,198,0.002754269781490848,False,False,False
+Mayr,model,200,0.0052044842650686984,False,False,False
+Mayr,model,202,0.0053017935065562405,False,False,False
+Mayr,model,212,-0.0025613885314256235,False,False,False
+Mayr,model,216,0.03795551609533021,True,False,True
+Cassie,model,4,-0.2778226527995744,True,True,False
+Cassie,model,6,0.09071819977969842,False,False,False
+Cassie,model,12,-0.018182611223610312,False,False,False
+Cassie,model,28,0.0166671084363883,False,False,False
+Cassie,model,75,0.020318253512121243,True,False,True
+Cassie,model,82,0.019805616660798497,False,False,False
+Cassie,model,106,-0.14827673654132634,True,True,False
+Cassie,model,178,0.03556140862106316,True,False,True
+Cassie,model,179,-0.14848196397205804,True,True,False
+Cassie,model,188,0.045455859116203756,True,False,True
+Cassie,model,198,-0.0005168481702146899,False,False,False
+Cassie,model,200,-0.0117678664021863,True,True,False
+Cassie,model,202,0.00203968958447609,False,False,False
+Cassie,model,212,0.010988483784337644,True,False,True
+Cassie,model,216,0.042478843931286425,True,False,True
+Schwarz,model,4,0.13883342076463512,True,False,True
+Schwarz,model,6,0.03488693134320364,False,False,False
+Schwarz,model,12,0.009544632416861987,False,False,False
+Schwarz,model,28,-0.015700354591653642,False,False,False
+Schwarz,model,75,0.015768112123107914,True,False,True
+Schwarz,model,82,0.045292295394804505,True,False,True
+Schwarz,model,106,0.3372575753092333,True,False,True
+Schwarz,model,178,0.03446445792943331,True,False,True
+Schwarz,model,179,0.09314239926333467,False,False,False
+Schwarz,model,188,-0.015302681611065738,False,False,False
+Schwarz,model,198,-0.06523638513531593,True,True,False
+Schwarz,model,200,0.038414900462559576,True,False,True
+Schwarz,model,202,-0.3449401165023105,True,True,False
+Schwarz,model,212,0.009580456652812874,True,False,True
+Schwarz,model,216,0.04202907752859364,True,False,True
+Kizilcay,model,4,-0.0046667757500129525,False,False,False
+Kizilcay,model,6,0.45292143384340866,True,False,True
+Kizilcay,model,12,0.32548567041784393,True,False,True
+Kizilcay,model,28,-0.021499248537643734,False,False,False
+Kizilcay,model,75,0.023030621287538522,True,False,True
+Kizilcay,model,82,0.05458424850075638,True,False,True
+Kizilcay,model,106,-0.17207169842297698,True,True,False
+Kizilcay,model,178,0.04044241198088061,True,False,True
+Kizilcay,model,179,0.14052567872794164,True,False,True
+Kizilcay,model,188,-0.016526176207229737,True,True,False
+Kizilcay,model,198,-0.0012275749939696379,False,False,False
+Kizilcay,model,200,0.009044949564591231,False,False,False
+Kizilcay,model,202,-0.28158627585284135,True,True,False
+Kizilcay,model,212,0.011149005858966776,True,False,True
+Kizilcay,model,216,0.05022141323443308,True,False,True
+- recovery,ablation,4,-0.029908834597946132,True,True,False
+- recovery,ablation,6,0.0021981786462093034,False,False,False
+- recovery,ablation,12,0.32023313497081807,True,False,True
+- recovery,ablation,28,0.00029555232191968983,False,False,False
+- recovery,ablation,75,-0.011319141603628347,False,False,False
+- recovery,ablation,82,-0.004490630014615471,True,True,False
+- recovery,ablation,106,0.10529673437115317,True,False,True
+- recovery,ablation,178,0.018379291363264993,False,False,False
+- recovery,ablation,179,-0.14787411244164073,True,True,False
+- recovery,ablation,188,0.0007458327861316061,False,False,False
+- recovery,ablation,198,-0.016760336907634787,False,False,False
+- recovery,ablation,200,0.007128245069708772,False,False,False
+- recovery,ablation,202,-0.006185679150267909,False,False,False
+- recovery,ablation,212,-0.023806787479709657,False,False,False
+- recovery,ablation,216,-0.004192733105220725,False,False,False
+- escalation,ablation,4,0.032116458568238304,True,False,True
+- escalation,ablation,6,0.009253838556786409,False,False,False
+- escalation,ablation,12,0.2351415649217663,True,False,True
+- escalation,ablation,28,0.01866173354947387,False,False,False
+- escalation,ablation,75,0.011824649145990018,True,False,True
+- escalation,ablation,82,-0.0027346659398628237,False,False,False
+- escalation,ablation,106,0.022940146448730436,False,False,False
+- escalation,ablation,178,0.04551171751449434,True,False,True
+- escalation,ablation,179,0.027296470650962412,False,False,False
+- escalation,ablation,188,-0.006968903074661581,False,False,False
+- escalation,ablation,198,-0.010255008773004892,False,False,False
+- escalation,ablation,200,-0.008700823292562276,True,True,False
+- escalation,ablation,202,0.004090189080958373,False,False,False
+- escalation,ablation,212,-0.010114016385754265,False,False,False
+- escalation,ablation,216,-0.025912669937934396,False,False,False
+- cooling growth,ablation,4,-0.0038797005691426634,False,False,False
+- cooling growth,ablation,6,0.0702973982378241,False,False,False
+- cooling growth,ablation,12,0.01997788925852717,False,False,False
+- cooling growth,ablation,28,-0.03507589034118164,True,True,False
+- cooling growth,ablation,75,-0.004084466754451843,False,False,False
+- cooling growth,ablation,82,-0.0014839522235226,False,False,False
+- cooling growth,ablation,106,-0.03366607989400272,False,False,False
+- cooling growth,ablation,178,0.04052219396364265,True,False,True
+- cooling growth,ablation,179,-0.09335380928974324,False,False,False
+- cooling growth,ablation,188,0.004622859651241873,False,False,False
+- cooling growth,ablation,198,-0.012614339039206168,False,False,False
+- cooling growth,ablation,200,-0.0009049099422677731,False,False,False
+- cooling growth,ablation,202,-0.0061153042092858545,False,False,False
+- cooling growth,ablation,212,0.0028951777775529375,False,False,False
+- cooling growth,ablation,216,0.007918275860400392,False,False,False
+- local Cp,ablation,4,0.15667578115501568,True,False,True
+- local Cp,ablation,6,-0.016524649289996862,True,True,False
+- local Cp,ablation,12,0.3148543917265685,True,False,True
+- local Cp,ablation,28,0.004888319449599443,False,False,False
+- local Cp,ablation,75,-0.030735675875336876,True,True,False
+- local Cp,ablation,82,-0.0033627799517728096,False,False,False
+- local Cp,ablation,106,0.009851285812640165,False,False,False
+- local Cp,ablation,178,0.22000166396796939,True,False,True
+- local Cp,ablation,179,-0.0014723873273219112,False,False,False
+- local Cp,ablation,188,1.2488933164708533,True,False,True
+- local Cp,ablation,198,-0.019602883394192583,True,True,False
+- local Cp,ablation,200,-0.0038427231061421985,False,False,False
+- local Cp,ablation,202,-0.008862577367324764,False,False,False
+- local Cp,ablation,212,-0.01691032478242932,False,False,False
+- local Cp,ablation,216,0.019094845125175564,True,False,True
+- network,ablation,4,0.45907876974420336,True,False,True
+- network,ablation,6,0.3587495738499946,True,False,True
+- network,ablation,106,1.243355506808939,True,False,True
+- network,ablation,178,0.3297774807817757,True,False,True
+- network,ablation,179,0.19690713536799098,True,False,True
+- network,ablation,188,1.2813095328328141,True,False,True
+- network,ablation,198,1.4429392243340895,True,False,True
+- network,ablation,200,1.291743918102446,True,False,True
+- network,ablation,202,0.5696924949419218,True,False,True
+- voltage divider,ablation,4,0.0848911336100251,True,False,True
+- voltage divider,ablation,6,0.5235329468318013,True,False,True
+- voltage divider,ablation,12,-0.02414181906016699,False,False,False
+- voltage divider,ablation,28,0.001995492389849751,False,False,False
+- voltage divider,ablation,75,-0.0031943892293920806,False,False,False
+- voltage divider,ablation,82,-0.0030592555512416464,False,False,False
+- voltage divider,ablation,106,-0.028722339819968412,False,False,False
+- voltage divider,ablation,178,0.01916813020243513,False,False,False
+- voltage divider,ablation,179,0.05553334984389746,False,False,False
+- voltage divider,ablation,188,-0.0011785738155618564,False,False,False
+- voltage divider,ablation,198,0.1520763014567854,True,False,True
+- voltage divider,ablation,200,0.05797950380994199,True,False,True
+- voltage divider,ablation,202,-0.3592963905434363,True,True,False
+- voltage divider,ablation,212,0.0034053706158997388,True,False,True
+- voltage divider,ablation,216,-0.021075872843572707,False,False,False
+2LG equivalent,ablation,4,0.3527698461447937,True,False,True
+2LG equivalent,ablation,6,-0.16665654720060008,True,True,False
+2LG equivalent,ablation,178,0.23577636449027528,True,False,True
+2LG equivalent,ablation,179,-0.06643987223856618,False,False,False
+2LG equivalent,ablation,188,1.265788148774134,True,False,True
+- network (J w/o u0),ablation,4,0.18147031228379662,True,False,True
+- network (J w/o u0),ablation,6,-0.14875191063830107,False,False,False
+- network (J w/o u0),ablation,106,0.3911168916637121,True,False,True
+- network (J w/o u0),ablation,178,-0.023148871877226807,False,False,False
+- network (J w/o u0),ablation,179,0.02018674970770551,False,False,False
+- network (J w/o u0),ablation,188,0.5204407193182874,True,False,True
+- network (J w/o u0),ablation,198,0.5574383048536427,True,False,True
+- network (J w/o u0),ablation,200,0.41475989823744075,True,False,True
+- network (J w/o u0),ablation,202,0.12697014273199492,False,False,False

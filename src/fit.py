@@ -5,8 +5,16 @@ from scipy.optimize import differential_evolution
 import events as E, model as M
 
 
+_RAW = np.load("data/raw.npz")
+_SUB = {hash(_RAW["X"][k].tobytes()): int(_RAW["ys"][k]) for k in range(len(_RAW["X"])) if _RAW["y"][k] in (0, 1)}
+
+
 def prepare(raw):
-    ev = E.extract(raw)
+    sub = _SUB.get(hash(np.asarray(raw).tobytes()))
+    mp = (sub in (0, 2, 3)) if sub is not None else None
+    if not os.environ.get("USE2LG"): mp = False          # default: loop from the neutral current (SLG/LL)
+    ev = E.extract(raw, multiphase=mp)
+    ev["sub"] = sub
     cyc = [int(c) for c in np.where(ev["active"])[0]]
     # breakdown instants after the first: current pulses that follow >= 1 cycle without strike activity.
     # They are treated as exogenous (stochastic) triggers; the response to each one is modelled physically.
@@ -58,28 +66,26 @@ def informed_seeds(ev, n, rng, arc="hybrid", b=None):
         Lg = rng.uniform(-6.5, -4); d["L"] = Lg
         if rng.random() < 0.6:                                   # ringing at the observed frequency
             d["Cp"] = np.clip(-2 * np.log10(2 * np.pi * f_r) - Lg, b[names.index("Cp")][0], b[names.index("Cp")][1])
-        d["R"] = rng.uniform(-5, -3); d["delta_ms"] = rng.uniform(-0.3, 0.3)
+        d["rho"] = rng.uniform(-1, 0.3); d["delta_ms"] = rng.uniform(-0.3, 0.3)
         d["tau"] = rng.uniform(-5, -3.5); d["P0"] = rng.uniform(0, 2); d["tauP"] = rng.uniform(-2.5, 0)
-        d["Umin"] = rng.uniform(0.3, 1.8); d["dU"] = rng.uniform(0, 0.6); d["tau_r"] = rng.uniform(-3, -0.5); d["tau_ct"] = rng.uniform(-0.5, 1)
+        d["Umin"] = rng.uniform(0.3, 1.8); d["dU"] = rng.uniform(0, 0.6); d["tau_r"] = rng.uniform(-3, -0.5); d["tau_ct"] = rng.uniform(-0.5, 1); d["tau_vd"] = rng.uniform(-2, 0.5)
         if ev["ground"]:
             du = ev["u0"][o + c0 * 82: o + (c1 + 1) * 82]
             q = np.abs(np.sum(seg)) / E.FS; dU = np.abs(du).max() + 1e-3
             d["C0"] = np.clip(np.log10(q / dU) + rng.normal(0, 0.3), -4, 0)
-            # 50-Hz-like free oscillation of u0 after the strike -> compensated (coil), DC hold -> isolated
-            tail = ev["u0"][o + (c0 + 1) * 82: o + (c0 + 3) * 82]
-            osc = (np.sign(tail[:-1]) != np.sign(tail[1:])).sum() if len(tail) > 2 else 0
-            d["kappa"] = rng.uniform(0.8, 1.2) if osc >= 2 else rng.uniform(0.0, 0.2)
             d["alpha"] = rng.uniform(0, 0.6); d["G"] = rng.uniform(-2, 0.5)
         seeds.append([d[nm] for nm in names])
     return np.clip(np.array(seeds), b[:, 0], b[:, 1])
 
 
-def fit(ev, mech=None, maxiter=80, popsize=8, seed=0):
+def fit(ev, mech=None, maxiter=80, popsize=8, seed=0, x0=None):
     arc = (mech or {}).get("arc", "hybrid")
     b = search_bounds(ev["ground"], mech); D = len(b); S = popsize * D
     rng = np.random.default_rng(seed)
     init = np.vstack([informed_seeds(ev, S // 2, rng, arc, b),
                       rng.uniform([x[0] for x in b], [x[1] for x in b], (S - S // 2, D))])
+    if x0 is not None:                                 # warm start (e.g. the previous model's parameters)
+        init[-1] = np.clip(x0, [x[0] for x in b], [x[1] for x in b])
     res = differential_evolution(objective_factory(ev, mech), b, vectorized=True, updating="deferred",
                                  maxiter=maxiter, tol=1e-4, seed=seed, polish=False, init=init,
                                  mutation=(0.5, 0.9), recombination=0.8)
@@ -111,7 +117,18 @@ if __name__ == "__main__":
         ev = prepare(X[f - 1])
         if not ev["cycles"]:
             print(json.dumps(dict(file=f, skipped=True)), flush=True); continue
-        res = fit(ev, mech, maxiter=maxiter, seed=int(os.environ.get("SEED", "0")))
+        x0 = None
+        if os.environ.get("WARM"):                       # one population member from an earlier run of the model
+            old = {json.loads(l)["file"]: json.loads(l) for l in open(os.environ["WARM"])}
+            if f in old:
+                th = list(old[f]["theta"]); nm = M.names(ev["ground"])
+                if ev["ground"] and len(th) == len(nm) + 1:  # earlier version with a free compensation degree
+                    k = nm.index("C0") + 1; th = th[:k] + th[k + 1:]
+                if len(th) == len(nm):
+                    if old[f].get("rho") is None and "rho" in nm:   # earlier version with a free R: rho = R/(w L)
+                        k = nm.index("rho"); th[k] = th[k] - th[nm.index("L")] - np.log10(M.W50)
+                    x0 = np.array(th)
+        res = fit(ev, mech, maxiter=maxiter, seed=int(os.environ.get("SEED", "0")), x0=x0)
         m, _ = evaluate(ev, res.x, mech)
         rec = dict(file=f, sub=int(ys[f - 1]), ground=ev["ground"], n_cycles=len(ev["cycles"]),
                    n_episodes=len(ev["episodes"]), J=float(res.fun), theta=[float(v) for v in res.x],

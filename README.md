@@ -1,34 +1,43 @@
-# Physical Modeling of Incipient Cable Faults
+# Physical Modeling of Incipient Faults From Distribution-Line Field Recordings
 
-Code, identified parameters and all reported numbers for the manuscript
+Code, estimated parameters and all reported numbers for the manuscript
 
-> **Terminal-Level Physical Modeling of Incipient Cable Faults From Feeder-Head Field Recordings:
-> A Network-Embedded Hybrid Arc Model and Its Identifiability** (submitted to *IEEE Transactions on Power Delivery*).
+> **Physical Modeling of Incipient Faults From Distribution-Line Field Recordings: A Network-Embedded Hybrid Arc
+> Model and the Estimability of Its Parameters** (submitted to *IEEE Transactions on Power Delivery*).
 
-The network-embedded hybrid dielectric–thermal arc model (NE-HDA) is identified with constant parameters from
-feeder-head field recordings of sub-cycle (SIF) and multi-cycle (MIF) incipient faults in the public dataset of
-Xiong et al. (<https://github.com/xiongsiheng/Incipient-fault-waveform-dataset>, MIT licence). Only the 85 SIF/MIF
-records are used; 82 have a detectable fault current and form 69 independent events.
+The goal is physical modeling, not detection: every record is already labelled, and the question is whether a
+physical model with constant parameters reproduces the recorded fault, and which of its parameters the recordings
+determine. The network-embedded hybrid dielectric–thermal arc model (NE-HDA) is fitted to the sub-cycle (SIF) and
+multi-cycle (MIF) incipient-fault records of the public dataset of Xiong et al.
+(<https://github.com/xiongsiheng/Incipient-fault-waveform-dataset>, MIT licence). According to the dataset paper, the
+records come from pole-mounted fault recorders on 10-kV, 50-Hz overhead lines of networks grounded through
+arc-suppression coils (103 lines, July 2016); currents are measured with PCB Rogowski coils and voltages with space
+capacitive dividers, 4 + 12 cycles at 4096 Hz. Of the 85 SIF/MIF records, 82 have a detectable fault current and form
+69 independent events.
 
 ## Model in one paragraph
 A gap that is either open (dielectric strength `U_b(t)` recovering after each extinction and escalating by `dU`
-per strike) or conducting (Mayr thermal arc whose cooling power grows in time, so the arc self-extinguishes) sits in
-a superimposed feeder equivalent: local capacitance `C_p`, series `R`–`L` to the bus and, for ground loops, a
-zero-sequence return path `C0 || arc-suppression coil (compensation degree kappa) || G`. The outputs are what the
-feeder-head recorder sees: the residual current through a first-order current transformer, the loop-voltage
-disturbance and the neutral displacement `u0`. Breakdowns after at least one quiet cycle are exogenous triggers;
-everything else is simulated freely. Equations and implementation constants are in the docstring of
-`src/model.py`.
+per strike) or conducting (Mayr arc whose cooling power grows in time, so the arc self-extinguishes) sits in a
+superimposed network equivalent: local capacitance `C_p`, series `R`–`L` and, for ground loops, a zero-sequence return
+path `C0 || arc-suppression coil || G`; the coil is tuned to resonance with `C0`, as the networks are documented as
+resonant-grounded (the detuning is not documented and is neglected). The series resistance is tied to the reactance,
+`R = rho * w50 * L` with `rho = R/X` in [0.1, 2] (10-kV overhead lines and distribution transformers): a free `R` traded
+off against the arc voltage and was not estimable. The outputs are what the
+line-mounted recorder sees: the residual current through the Rogowski coil and its integrator (first-order high-pass,
+`tau_ct`) and the loop-voltage disturbance and neutral displacement `u0` through the capacitive divider (first-order
+high-pass, `tau_vd`). Breakdowns after at least one quiet cycle are exogenous triggers; everything else is simulated
+freely. With the estimated path between fault and recorder, the model also gives the (unmeasured) gap voltage and arc
+current at the fault (`src/fault_point.py`). Equations and implementation constants are in the docstring of `src/model.py`.
 
 ## Requirements
-Python ≥ 3.10 with `numpy`, `scipy`, `pandas`, `matplotlib`. CPU only; one identification run takes about 75 s
-per record on one core.
+Python ≥ 3.10 with `numpy`, `scipy`, `pandas`, `matplotlib`. CPU only; one 80-generation parameter estimation takes
+about 65 s per record on one core.
 
 ## Quick start
 ```bash
 git clone https://github.com/xiongsiheng/Incipient-fault-waveform-dataset ../Incipient-fault-waveform-dataset
 python3 src/prepare_data.py ../Incipient-fault-waveform-dataset   # -> data/raw.npz (+ checks data/groups.npy)
-python3 src/fit.py 215 demo 80                                    # identify one record -> results/fits_demo.jsonl
+python3 src/fit.py 215 demo 80                                    # estimate one record -> results/fits_demo.jsonl
 ```
 All scripts are run from the repository root.
 
@@ -36,51 +45,47 @@ All scripts are run from the repository root.
 | path | content |
 |---|---|
 | `src/prepare_data.py` | builds `data/raw.npz` from the dataset and the near-duplicate clusters `data/groups.npy` |
-| `src/events.py` | onset, pre-fault least-squares fits, loop detection, measured signals, evaluation grid |
-| `src/model.py` | NE-HDA simulator (vectorised over parameter sets), classical gap models, EI / harmonic EI / charge EI |
-| `src/fit.py` | differential evolution with physics-informed seeds; `SEED` env. variable; options `obj_u0`, `tau_lo`, ablation switches |
-| `src/merge.py` | best of the three identification runs per record → `results/fits_final.jsonl` |
-| `src/analyze.py`, `src/rigor.py`, `src/phys_table.py`, `src/tex_tables.py` | summaries, event-level medians with cluster-bootstrap CIs, bound hits, physics table |
-| `src/run_ablation.sh`, `src/ablation_summary.py` | mechanism ablation |
+| `src/events.py` | onset, pre-fault least-squares fits, loop detection (ground / phase-to-phase from `3i0`), measured signals, evaluation grid |
+| `src/model.py` | NE-HDA simulator with Rogowski-coil and divider responses (vectorised over parameter sets), classical gap models, EI / harmonic EI / charge EI |
+| `src/fit.py` | differential evolution with physics-informed seeds; env. `SEED`, `WARM` (warm-start member), `USE2LG` (two-phase-to-ground equivalent); options `obj_u0`, `tau_lo`, `vsensor` and the mechanism switches |
+| `src/stage_r.sh` | the runs of the paper in three stages per queue: final estimation, ablation, seeds and classical gaps |
+| `src/fault_point.py` | fault-point gap voltage and arc current from the fitted model |
+| `src/analyze.py`, `src/rigor.py`, `src/phys_table.py`, `src/tex_tables.py` | summaries, event-level medians with cluster-bootstrap CIs, bound hits, physics table and grounding check |
+| `src/run_ablation.sh`, `src/ablation_summary.py` | mechanism, sensor and loop-equivalent ablation |
 | `src/compare.py`, `src/compare_seeds.py` | Mayr, Cassie, Schwarz and Kizilcay gaps in the same network; NE-HDA common indices over five seeds |
 | `src/ident.py`, `src/sens.py`, `src/sens_sub.py` | blind parameter recovery; optimizer-free objective slices; their repetition with 64 substeps and the discretization floor |
-| `src/run_rigor.sh`, `src/seeds_summary.py`, `src/taufix_summary.py` | five-seed variability and rank test, network ablation without `u0` in J, refits with `tau ≥ h` |
+| `src/seeds_summary.py`, `src/taufix_summary.py` | five-seed variability and rank test, network ablation without `u0` in J, refits with `tau ≥ h` |
 | `src/gen.py`, `src/run_gen.py` | stochastic event generator and its held-out validation |
 | `src/figstyle.py`, `src/fig_paper_*.py`, `src/fig_heatmaps.py` | all manuscript figures (one shared style; output to `$FIGDIR`, default `figs/`) |
-| `src/legacy/` | first identification run (`fits_v2.jsonl`), kept for provenance |
 | `results/` | every run used in the paper (`fits_*.jsonl`) and every derived table (`*.csv`, `rigor.json`) |
+| `results/devruns/fits_final_free_kappa_R.jsonl` | development run with free compensation degree and free `R`; mapped to the present parameters, it supplies one population member of the final estimation |
+| `results/fits_nodivider.jsonl`, `results/nodivider/` | runs of the first model version without the divider, kept for provenance |
 | `figs/` | manuscript figures (PDF) |
 
 ## Reproducing the paper
 ```bash
-# identification: three runs, then the best per record (results/fits_v2|v3|v4.jsonl -> fits_final.jsonl)
-python3 src/fit.py $(cat results/v4_files.txt) v4 80                         # current fit.py = run "v4"
-python3 src/merge.py && python3 src/analyze.py && python3 src/rigor.py && python3 src/phys_table.py
-# comparisons and identifiability (15 records in results/abl_files.txt)
-bash src/run_ablation.sh $(cat results/abl_files.txt) p1 && python3 src/ablation_summary.py
-python3 src/compare.py && python3 src/ident.py $(cat results/abl_files.txt) && python3 src/sens.py && python3 src/sens_sub.py
-bash src/run_rigor.sh && python3 src/compare_seeds.py
-python3 src/run_gen.py
-# figures
+# two queues (A, B) on two cores; each stage waits for the previous one of its queue
+for q in A B; do for s in 1 2 3; do bash src/stage_r.sh $q $s; done & done; wait
+python3 src/analyze.py && python3 src/rigor.py && python3 src/phys_table.py && python3 src/tex_tables.py
+python3 src/ident.py $(cat results/abl_files.txt) && python3 src/sens.py && python3 src/sens_sub.py
+python3 src/seeds_summary.py && python3 src/compare.py && python3 src/compare_seeds.py && python3 src/ablation_summary.py
+python3 src/fit.py $(cat results/taufix_files.txt) taufix 80 '{"tau_lo": -4.8}' && python3 src/taufix_summary.py
+python3 src/run_gen.py && python3 src/fault_point.py
 for f in data circuit flow fits; do python3 src/fig_paper_$f.py; done; python3 src/fig_heatmaps.py
 ```
-Run "v2" (no escalation, older objective) was made with `src/legacy/fit_v2.py`; run "v3" (69 records in
-`results/v3_a.txt`, `v3_b.txt`) used the same hybrid simulator as `src/model.py` with an earlier, episode-based
-trigger rule in `fit.py`; run "v4" (17 records with re-breakdowns) is the current `fit.py`. `merge.py` re-scores all
-three with the current objective. Differential evolution is stochastic; with the stored seeds the runs are
-reproducible on the same library versions.
-All numbers in the paper can be recomputed from the files in `results/` without re-running the identification.
+Differential evolution is stochastic; with the stored seeds the runs are reproducible on the same library versions.
+All numbers in the paper can be recomputed from the files in `results/` without re-running the estimation.
 
-## Headline results (median over independent events, 95 % cluster-bootstrap interval)
-| subtype (events) | EI_i | EI_q | EI_dv | EI_u0 |
-|---|---|---|---|---|
-| 0 SIF (37) | 0.93 (0.86–0.99) | 0.35 (0.24–0.83) | 0.78 (0.69–0.94) | 0.81 (0.24–0.91) |
-| 1 SIF, compensated (9) | 0.71 (0.40–1.00) | 0.30 (0.08–0.80) | 0.12 (0.08–0.19) | 0.12 (0.06–0.18) |
-| 2 MIF phase-to-phase (3) | 0.085 (0.065–0.131) | 0.20 (0.19–0.23) | 0.56 (0.24–0.66) | – |
-| 3 MIF intermittent (20) | 1.00 (0.96–1.01) | 0.83 (0.63–0.94) | 0.57 (0.44–0.77) | 0.57 (0.47–0.75) |
-
-- **Identifiable:** the zero-sequence network (`C0`, `kappa`, `L`), which is needed to explain both `u0` and the phase-voltage disturbance.
-- **Not identifiable from 4096-Hz feeder-head data:** dielectric recovery, escalation, cooling growth and the choice of arc equation. The Mayr, Cassie, Schwarz and Kizilcay gaps are statistically indistinguishable from the hybrid gap.
+## Headline results
+| | |
+|---|---|
+| multi-cycle phase-to-phase arcs (subtype 2, 3 events) | EI_i 0.11, EI_q 0.054, EI_h1 0.029 |
+| single-phase strikes (subtype 1, 9 events) | EI_u0 0.13, EI_dv 0.12 |
+| arc voltage at the fault (not measured) | 0.69 kV for multi-cycle arcs (~690 A peak), 0.6 kV over all resolved events |
+| resistance in blind recovery | within 0.3 decades in 10/15 records (free R: 4/15) |
+| network between fault and recorder | L, beta, delta recovered within 10 % of range in 11/15 records |
+| arc micro-mechanisms | recovery/escalation/cooling growth leave J unchanged; Mayr and Cassie gaps fit as well (p = 0.37) |
+| re-ignition events (subtype 3) | reproduced only with an overdamped return path (damping 1.8 vs 0.008 for subtype 1) |
 
 ## Development note
 Parts of the code and analysis were developed with the assistance of Claude Opus 5.5 (Anthropic); the authors

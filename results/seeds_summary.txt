@@ -1,58 +1,62 @@
     file  sub  J_min  J_med  J_max  J_range   J_sd
-0      4    3  2.336  2.509  2.543    0.208  0.085
-1      6    3  2.943  3.058  3.065    0.122  0.052
-2     12    0  2.026  2.345  2.353    0.327  0.152
-3     28    0  2.077  2.255  2.261    0.184  0.080
-4     75    2  0.662  0.703  0.710    0.049  0.020
-5     82    0  1.841  1.843  1.845    0.005  0.002
-6    106    1  0.709  0.875  0.976    0.268  0.111
-7    178    3  2.717  2.768  2.841    0.124  0.050
-8    179    3  3.011  3.013  3.023    0.012  0.005
-9    188    0  1.838  1.839  1.843    0.004  0.002
-10   198    1  1.643  1.658  1.690    0.047  0.020
-11   200    1  1.603  1.620  1.666    0.064  0.024
-12   202    1  1.446  1.608  1.698    0.251  0.091
-13   212    2  0.403  0.403  0.409    0.007  0.003
-14   216    2  0.697  0.733  0.750    0.052  0.024
-median J range over 5 seeds: 0.064  median SD: 0.024
+0      4    3  2.554  2.563  2.592    0.038  0.015
+1      6    3  2.887  2.901  3.039    0.152  0.063
+2     12    0  1.958  2.037  2.211    0.253  0.113
+3     28    0  2.225  2.255  2.276    0.052  0.019
+4     75    2  0.688  0.718  0.720    0.033  0.014
+5     82    0  1.844  1.847  1.892    0.049  0.021
+6    106    1  0.760  0.815  0.919    0.159  0.066
+7    178    3  2.769  2.804  2.824    0.055  0.021
+8    179    3  2.746  2.876  3.013    0.267  0.103
+9    188    0  1.837  1.853  1.863    0.027  0.009
+10   198    1  1.691  1.711  1.716    0.025  0.010
+11   200    1  1.660  1.665  1.694    0.034  0.014
+12   202    1  1.471  1.718  1.724    0.252  0.110
+13   212    2  0.400  0.440  0.443    0.043  0.019
+14   216    2  0.714  0.741  0.755    0.041  0.019
+median J range over 5 seeds: 0.049  median SD: 0.019
 median parameter spread / range over seeds:
- spread_delta_ms    0.17
-spread_kappa       0.18
-spread_tau         0.27
-spread_C0          0.27
+ spread_C0          0.09
+spread_Cp          0.25
+spread_G           0.26
+spread_delta_ms    0.26
 spread_L           0.29
-spread_G           0.29
-spread_tau_ct      0.34
-spread_P0          0.42
-spread_Cp          0.42
-spread_R           0.45
-spread_alpha       0.49
-spread_beta        0.51
-spread_tau_r       0.51
-spread_tauP        0.53
+spread_tau         0.32
+spread_tau_vd      0.35
+spread_alpha       0.38
+spread_tau_ct      0.40
+spread_beta        0.47
+spread_rho         0.49
+spread_tau_r       0.54
+spread_P0          0.55
 spread_Umin        0.66
-spread_dU          0.69
+spread_dU          0.67
+spread_tauP        0.70
                        n  med_dJ  better  worse  inside
 row                                                    
-- cooling growth      15  -0.002       1      3      11
-- escalation          15  -0.002       5      2       8
-- local Cp            15  -0.002       2      3      10
-- network              9   1.039       1      8       0
-- network (J w/o u0)   9   0.289       1      7       1
-- recovery            15  -0.002       4      3       8
-Cassie                15   0.008       4      7       4
-Kizilcay              15  -0.001       4      6       5
-Mayr                  15   0.018       2      7       6
-Schwarz               15   0.005       4      5       6
+- cooling growth      15  -0.001       1      1      13
+- escalation          15   0.009       1      4      10
+- local Cp            15  -0.001       3      5       7
+- network              9   0.570       0      9       0
+- network (J w/o u0)   9   0.181       0      5       4
+- recovery            15  -0.004       3      2      10
+- voltage divider     15   0.002       1      5       9
+2LG equivalent         5   0.236       1      3       1
+Cassie                15   0.011       4      5       6
+Kizilcay              15   0.011       3      8       4
+Mayr                  15   0.003       2      3      10
+Schwarz               15   0.034       2      8       5
 
 mid-rank of alternative among 5 NE-HDA seeds (H0 mean 3.5); n_better/n_worse: outside the seed range and |dJ| >= 0.02:
-                row   n  ties  mean_rank       p  p_rand  n_better  n_worse
-0              Mayr  15     0       4.27  0.0966  0.0966         2        7
-1            Cassie  15     0       4.07  0.2296  0.2296         3        5
-2           Schwarz  15     0       4.13  0.1765  0.1765         4        3
-3          Kizilcay  15     0       3.67  0.7632  0.7632         4        4
-4        - recovery  15     0       3.20  0.5491  0.5491         2        3
-5      - escalation  15     0       3.00  0.2932  0.2932         3        2
-6  - cooling growth  15     0       3.40  0.8800  0.8800         1        2
-7        - local Cp  15     0       3.73  0.6562  0.6562         1        2
-8         - network   9     0       5.44  0.0004  0.0004         1        8
+                  row   n  ties  mean_rank       p  p_rand  n_better  n_worse
+0                Mayr  15     0       3.93  0.3664  0.3664         1        2
+1              Cassie  15     0       3.93  0.3704  0.3704         3        4
+2             Schwarz  15     0       4.53  0.0226  0.0226         2        6
+3            Kizilcay  15     0       4.20  0.1323  0.1323         2        7
+4          - recovery  15     0       3.33  0.7667  0.7667         2        2
+5        - escalation  15     0       3.93  0.3693  0.3693         0        3
+6    - cooling growth  15     0       3.33  0.7645  0.7645         1        1
+7          - local Cp  15     0       3.60  0.8833  0.8833         1        4
+8           - network   9     0       6.00  0.0000  0.0000         0        9
+9   - voltage divider  15     0       4.07  0.2277  0.2277         1        4
+10     2LG equivalent   5     0       4.40  0.3015  0.3015         1        3
