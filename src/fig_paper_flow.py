@@ -4,7 +4,7 @@ import figstyle as S
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
 S.setup()
-fig, ax = plt.subplots(figsize=(S.COL2, 2.3)); ax.set_xlim(0, 100); ax.set_ylim(0, 41); ax.axis('off')
+fig, ax = plt.subplots(figsize=(S.COL2, 2.1)); ax.set_xlim(0, 100); ax.set_ylim(0, 41); ax.axis('off')
 
 
 def box(x, y, w, h, n, title, lines, hot=False):

@@ -6,13 +6,13 @@ from matplotlib.gridspec import GridSpec
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 S.setup()
-df = pd.read_csv('results/fit_summary.csv'); X = np.load('data/raw.npz')['X']
+df = pd.read_csv('results/fit_summary.csv'); X = np.load('/root/ifd/results/raw.npz')['X']
 recs = {json.loads(l)['file']: json.loads(l) for l in open('results/fits_final.jsonl')}
 pick = []
 for s in range(4):
     g = df[df['sub'] == s]; pick.append(int(g.iloc[(g.EI_q - g.EI_q.median()).abs().argmin()].file))
 names = {0: 'SIF, subtype 0', 1: 'SIF, subtype 1', 2: 'MIF, subtype 2', 3: 'MIF, subtype 3'}
-fig = plt.figure(figsize=(S.COL2, 4.55))
+fig = plt.figure(figsize=(S.COL2, 4.15))
 gs = GridSpec(4, 6, figure=fig, hspace=.8, wspace=.62, left=.065, right=.995, top=.94, bottom=.13)
 for r, f in enumerate(pick):
     rec = recs[f]; ev = F.prepare(X[f - 1]); m, (io, vo, u0) = F.evaluate(ev, np.array(rec['theta']))
