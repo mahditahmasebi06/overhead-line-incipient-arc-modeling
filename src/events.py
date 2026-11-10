@@ -14,6 +14,12 @@ import numpy as np
 
 FS = 4096.0; F0 = 50.0; W0 = 2 * np.pi * F0; SPC = FS / F0   # 81.92 samples / cycle
 NCYC = 82                                                   # samples per evaluation cycle
+# pre-processing settings (defaults of the paper); override for the sensitivity study with
+# NEHDA_WIN="org=8,act=6,trig=0.2,quiet=82,pre=2"
+import os as _os
+WIN = dict(org=8, act=6.0, trig=0.2, quiet=82, pre=2.0)
+for _kv in [x for x in _os.environ.get("NEHDA_WIN", "").split(",") if x]:
+    _k, _v = _kv.split("="); WIN[_k] = type(WIN[_k])(float(_v))
 EPS = 1e-9
 
 
@@ -26,7 +32,7 @@ def _design(t, harmonics):
 
 def prefit(x, t, n0, harmonics=(1,)):
     """LS fit of DC + harmonics on the pre-onset window, extrapolated over t. x: (L,C)."""
-    lo = max(0, n0 - int(2 * SPC) - 4); hi = max(lo + 40, n0 - 4)
+    lo = max(0, n0 - int(WIN["pre"] * SPC) - 4); hi = max(lo + 40, n0 - 4)
     A = _design(t[lo:hi], harmonics)
     coef, *_ = np.linalg.lstsq(A, x[lo:hi], rcond=None)
     return _design(t, harmonics) @ coef, coef
@@ -86,12 +92,12 @@ def extract(raw, multiphase=None):
     if s < 0:
         i_m = -i_m
     # activity per evaluation cycle (relative to pre-fault noise of the fault-current signal)
-    org = max(0, n0 - 8)                                 # evaluation grid aligned to the onset
+    org = max(0, n0 - WIN["org"])                        # evaluation grid aligned to the onset
     ncy = (L - org) // NCYC
     cyc_pk = np.abs(i_m[org:org + ncy * NCYC].reshape(ncy, NCYC)).max(1)
     pre = slice(max(0, n0 - int(SPC)), n0)
     noise = np.sqrt((i_m[pre] ** 2).mean()) if n0 > 60 else np.median(np.abs(i_m)) / 0.67
-    active = cyc_pk > max(6 * noise, 0.12 * cyc_pk.max())
+    active = cyc_pk > max(WIN["act"] * noise, 0.02 * WIN["act"] * cyc_pk.max())
     # episodes = runs of active cycles separated by >= 3 quiet cycles
     idx = np.where(active)[0]; eps = []
     if len(idx):

@@ -21,9 +21,9 @@ def prepare(raw):
     x = np.abs(ev["i_m"]); n0 = ev["n0"]
     pre = ev["i_m"][max(0, n0 - 82):n0]
     noise = pre.std() if len(pre) > 20 else np.median(x) / 0.67
-    thr = max(6 * noise, 0.2 * x[n0:].max())
+    thr = max(6 * noise, E.WIN["trig"] * x[n0:].max())
     above = np.where(x[n0:] > thr)[0] + n0
-    trig = [int(k) for j, k in enumerate(above) if j > 0 and k - above[j - 1] > E.NCYC]
+    trig = [int(k) for j, k in enumerate(above) if j > 0 and k - above[j - 1] > E.WIN["quiet"]]
     ev["cycles"] = cyc; ev["triggers"] = trig
     ev["n_start"] = max(0, ev["n0"] - 41)
     ev["q_m"] = M.charge(ev["i_m"], cyc, org=ev["org"])
@@ -78,6 +78,10 @@ def informed_seeds(ev, n, rng, arc="hybrid", b=None):
     return np.clip(np.array(seeds), b[:, 0], b[:, 1])
 
 
+def n_ext(ground):
+    return sum(len(M.EXTRA_P[x]) for x in M.EXTRA if not (x == "gsw" and not ground))
+
+
 def fit(ev, mech=None, maxiter=80, popsize=8, seed=0, x0=None):
     arc = (mech or {}).get("arc", "hybrid")
     b = search_bounds(ev["ground"], mech); D = len(b); S = popsize * D
@@ -122,16 +126,19 @@ if __name__ == "__main__":
             old = {json.loads(l)["file"]: json.loads(l) for l in open(os.environ["WARM"])}
             if f in old:
                 th = list(old[f]["theta"]); nm = M.names(ev["ground"])
-                if ev["ground"] and len(th) == len(nm) + 1:  # earlier version with a free compensation degree
-                    k = nm.index("C0") + 1; th = th[:k] + th[k + 1:]
-                if len(th) == len(nm):
-                    if old[f].get("rho") is None and "rho" in nm:   # earlier version with a free R: rho = R/(w L)
-                        k = nm.index("rho"); th[k] = th[k] - th[nm.index("L")] - np.log10(M.W50)
-                    x0 = np.array(th)
+                conv = os.environ.get("WARM_CONVERT") == "1"   # warm file from the development version (free kappa, free R)
+                if conv and ev["ground"] and len(th) == len(nm) - n_ext(ev["ground"]) + 1:
+                    k = nm.index("C0") + 1; th = th[:k] + th[k + 1:]   # drop the free compensation degree
+                if conv:                                             # free R -> rho = R/(w L)
+                    k = nm.index("rho"); th[k] = th[k] - th[nm.index("L")] - np.log10(M.W50)
+                if len(th) == len(nm) - n_ext(ev["ground"]):         # extensions start transparent
+                    for nmx in nm[len(th):]:
+                        th.append({"f_aa": 5.0, "G1": th[nm.index("G")] if "G" in nm else 0.0, "d_sw_ms": 250.0}[nmx])
+                if len(th) == len(nm): x0 = np.array(th)
         res = fit(ev, mech, maxiter=maxiter, seed=int(os.environ.get("SEED", "0")), x0=x0)
         m, _ = evaluate(ev, res.x, mech)
         rec = dict(file=f, sub=int(ys[f - 1]), ground=ev["ground"], n_cycles=len(ev["cycles"]),
-                   n_episodes=len(ev["episodes"]), J=float(res.fun), theta=[float(v) for v in res.x],
+                   n_episodes=len(ev["episodes"]), J=float(res.fun), theta=[float(v) for v in res.x], extra=M.EXTRA,
                    secs=round(time.time() - t, 1), **m)
         print(json.dumps(rec), flush=True)
         with open(f"results/fits_{tag}.jsonl", "a") as fh:

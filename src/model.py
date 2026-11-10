@@ -65,11 +65,22 @@ ARC_BASE = {"mayr": [("tau", -6, -2, True), ("P0", -1, 3, True)],
             "kizilcay": [("tau", -6, -2, True), ("ua", -2, 0.5, True), ("r0", -5, -1, True)]}
 CT = [("tau_ct", -2, 1, True), ("tau_vd", -3, 1, True)]
 
+# optional extensions under test, switched on with the environment variable NEHDA_EXTRA (comma separated):
+#   aa  - anti-aliasing low-pass of the recorder (two first-order stages, corner f_aa) before sampling
+#   gsw - zero-sequence losses switched from G to G1 at t0 + d_sw (damping resistor connected during the fault)
+import os as _os
+EXTRA = [x for x in _os.environ.get("NEHDA_EXTRA", "").split(",") if x]
+_FA = _os.environ.get("NEHDA_FAA")          # fixed common corner (log10 Hz) instead of a per-record estimate
+EXTRA_P = {"aa": [("f_aa", float(_FA), float(_FA) + 1e-6, True)] if _FA else [("f_aa", 2.6, 5.0, True)], "gsw": [("G1", -3, 3, True), ("d_sw_ms", 0.0, 250.0, False)]}
+
 
 def spec(ground, arc="hybrid"):
-    if arc == "hybrid":
-        return PARAMS_GROUND if ground else PARAMS_PP
-    return (NET_G if ground else NET_P) + ARC_BASE[arc] + CT
+    base = (PARAMS_GROUND if ground else PARAMS_PP) if arc == "hybrid" else (NET_G if ground else NET_P) + ARC_BASE[arc] + CT
+    ext = []
+    for x in EXTRA:
+        if x == "gsw" and not ground: continue
+        ext += EXTRA_P[x]
+    return base + ext
 
 
 def bounds(ground, arc="hybrid"):
@@ -117,6 +128,14 @@ def simulate(theta, ground, e, n_start, n0, triggers=(), mech=None):
     C0inv = 1.0 / p["C0"] if net else np.zeros(S)
     Gam = KAPPA * W50 ** 2 * p["C0"] if net else np.zeros(S)
     Gc = p["G"] if net else np.zeros(S)
+    gsw = net and ("G1" in p)
+    if gsw:
+        G0c, G1c = Gc.copy(), p["G1"]
+        t_sw = (n0 + p["delta_ms"] * 1e-3 * FS) / FS + p["d_sw_ms"] * 1e-3
+    aa = "f_aa" in p
+    if aa:
+        ca = h * 2 * np.pi * p["f_aa"]; da = 1.0 / (1.0 + ca)
+        fi1 = np.zeros(S); fi2 = np.zeros(S); fv1 = np.zeros(S); fv2 = np.zeros(S); fl1 = np.zeros(S); fl2 = np.zeros(S)
     alpha = p["alpha"] if net else np.zeros(S)
     t0 = n0 + p["delta_ms"] * 1e-3 * FS
     trig = np.array(sorted(triggers), float)
@@ -141,9 +160,11 @@ def simulate(theta, ground, e, n_start, n0, triggers=(), mech=None):
     if rec_int:
         INTERNAL.clear(); INTERNAL.update(u_gap=np.zeros((S, Ls)), i_arc=np.zeros((S, Ls)), g=np.zeros((S, Ls)))
     for n in range(n_start, Ls):
-        i_begin = i.copy(); i_avg = np.zeros(S); ia_avg = np.zeros(S)
+        i_begin = (fi2 if aa else i).copy(); i_avg = np.zeros(S); ia_avg = np.zeros(S)
         for k in range(SUB):
             tn = n + k / SUB; ts = tn / FS
+            if gsw:
+                Gc = np.where(ts >= t_sw, G1c, G0c); bden = 1.0 / (1.0 + h * Gc * C0inv)
             ev = e_ext[n] + (e_ext[n + 1] - e_ext[n]) * ((k + 1) / SUB)
             # --- gap switching ---
             ugap = ev + u
@@ -171,7 +192,14 @@ def simulate(theta, ground, e, n_start, n0, triggers=(), mech=None):
             u = ru + a * hCp * i_new
             vc = rv + bden * hC0 * i_new
             iL = iL + h * Gam * vc
-            i = i_new; i_avg += i_new / SUB
+            i = i_new
+            if aa:                                     # recorder anti-aliasing filter (2 x first order)
+                fi1 = (fi1 + ca * i) * da; fi2 = (fi2 + ca * fi1) * da
+                fv1 = (fv1 + ca * vc) * da; fv2 = (fv2 + ca * fv1) * da
+                fl1 = (fl1 + ca * iL) * da; fl2 = (fl2 + ca * fl1) * da
+                i_avg += fi2 / SUB
+            else:
+                i_avg += i_new / SUB
             # --- arc thermal state ---
             ugap = ev + u
             if arcm in ("hybrid", "mayr"):
@@ -191,18 +219,19 @@ def simulate(theta, ground, e, n_start, n0, triggers=(), mech=None):
             if ext.any():
                 arc &= ~ext; t_ext = np.where(ext, ts, t_ext)
                 U_start = np.where(ext, np.maximum(Umin + dU * (n_str - 1), 1.05 * np.abs(ugap)), U_start)
-        didt = (i - i_begin) * FS
+        io, vco, iLo = (fi2, fv2, fl2) if aa else (i, vc, iL)
+        didt = (io - i_begin) * FS
         if rec_int:
             INTERNAL["u_gap"][:, n] = e_ext[n + 1] + u; INTERNAL["i_arc"][:, n] = ia_avg
             INTERNAL["g"][:, n] = np.where(arc, np.exp(lng), 0.0)
-        x_true = (1 - alpha) * i_avg + alpha * (iL + Gc * vc) if net else i_avg
+        x_true = (1 - alpha) * i_avg + alpha * (iLo + Gc * vco) if net else i_avg
         y_ct = a_ct * (y_ct + x_true - x_prev); x_prev = x_true          # first-order CT (high-pass) response
         i_obs[:, n] = y_ct
-        x_dv = -vc - beta * (R * i_avg + L * didt)
+        x_dv = -vco - beta * (R * i_avg + L * didt)
         y_dv = a_vd * (y_dv + x_dv - xdv_prev); xdv_prev = x_dv
         dv_obs[:, n] = y_dv
         if net:
-            y_u0 = a_vd * (y_u0 + (-vc) - xu0_prev); xu0_prev = -vc
+            y_u0 = a_vd * (y_u0 + (-vco) - xu0_prev); xu0_prev = -vco
             u0[:, n] = y_u0
     return i_obs, dv_obs, u0, n_str
 

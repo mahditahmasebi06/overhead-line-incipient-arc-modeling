@@ -6,7 +6,7 @@ from matplotlib.gridspec import GridSpec
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 S.setup()
-df = pd.read_csv('results/fit_summary.csv'); X = np.load('/root/ifd/results/raw.npz')['X']
+df = pd.read_csv('results/fit_summary.csv'); X = np.load('data/raw.npz')['X']
 recs = {json.loads(l)['file']: json.loads(l) for l in open('results/fits_final.jsonl')}
 pick = []
 for s in range(4):

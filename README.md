@@ -50,6 +50,8 @@ All scripts are run from the repository root.
 | `src/fit.py` | differential evolution with physics-informed seeds; env. `SEED`, `WARM` (warm-start member), `USE2LG` (two-phase-to-ground equivalent); options `obj_u0`, `tau_lo`, `vsensor` and the mechanism switches |
 | `src/stage_r.sh` | the runs of the paper in three stages per queue: final estimation, ablation, seeds and classical gaps |
 | `src/fault_point.py` | fault-point gap voltage and arc current from the fitted model |
+| `src/test_ext.py` | tested extensions (`NEHDA_EXTRA=aa`: recorder anti-aliasing filter, `NEHDA_FAA` for a fixed common corner; `NEHDA_EXTRA=gsw`: losses switched during the fault) |
+| `src/run_win.sh`, `src/win_summary.py` | sensitivity to the pre-processing settings (`NEHDA_WIN="org=8,act=6,trig=0.2,quiet=82,pre=2"`) |
 | `src/analyze.py`, `src/rigor.py`, `src/phys_table.py`, `src/tex_tables.py` | summaries, event-level medians with cluster-bootstrap CIs, bound hits, physics table and grounding check |
 | `src/run_ablation.sh`, `src/ablation_summary.py` | mechanism, sensor and loop-equivalent ablation |
 | `src/compare.py`, `src/compare_seeds.py` | Mayr, Cassie, Schwarz and Kizilcay gaps in the same network; NE-HDA common indices over five seeds |
@@ -85,6 +87,8 @@ All numbers in the paper can be recomputed from the files in `results/` without 
 | resistance in blind recovery | within 0.3 decades in 10/15 records (free R: 4/15) |
 | network between fault and recorder | L, beta, delta recovered within 10 % of range in 11/15 records |
 | arc micro-mechanisms | recovery/escalation/cooling growth leave J unchanged; Mayr and Cassie gaps fit as well (p = 0.37) |
+| tested and rejected | anti-aliasing filter (J slightly lower, EI_i unchanged); coil damping resistor switched during the fault (no effect) |
+| pre-processing settings | estimates move about as much as between optimizer seeds |
 | re-ignition events (subtype 3) | reproduced only with an overdamped return path (damping 1.8 vs 0.008 for subtype 1) |
 
 ## Development note
