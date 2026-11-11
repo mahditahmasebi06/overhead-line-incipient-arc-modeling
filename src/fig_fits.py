@@ -10,17 +10,16 @@ recs = {json.loads(l)["file"]: json.loads(l) for l in open("results/best.jsonl")
 
 
 def closest(g):
-    ev = g.groupby("grp").EI_q.median(); m = ev.median()
-    return int(g.iloc[(g.EI_q - m).abs().argmin()].file)
+    """Record closest to the event-level median of the objective J of its class."""
+    m = g.groupby("grp").J.median().median()
+    return int(g.iloc[(g.J - m).abs().argmin()].file)
 
 
 G = df[df.klass == "ground"]
-rows = [("phase-to-phase loop, long arc", closest(df[df.klass == "phase_long"])),
-        ("phase-to-phase loop, short arcs", closest(df[df.klass == "phase_short"])),
-        ("ground loop, up to three arc intervals", closest(G[G.n_iv <= 3])),
-        ("ground loop, repeated arc intervals", closest(G[G.n_iv >= 4]))]
-fig = plt.figure(figsize=(S.COL2, 5.3))
-gs = GridSpec(4, 6, figure=fig, hspace=.95, wspace=.75, left=.065, right=.995, top=.935, bottom=.105)
+rows = [("phase-to-phase loop, short arcs (median record of the class)", closest(df[df.klass == "phase_short"])),
+        ("ground loop (median record of the class)", closest(G))]
+fig = plt.figure(figsize=(S.COL2, 2.75))
+gs = GridSpec(2, 6, figure=fig, hspace=1.0, wspace=.75, left=.065, right=.995, top=.88, bottom=.2)
 for r, (name, f) in enumerate(rows):
     rec = recs[f]; ev = F.prepare(X[f - 1]); m, (io, vo, u0) = F.evaluate(ev, np.array(rec["theta"]))
     idx = np.where(ev["mask"])[0]; x = np.arange(len(idx)); edges = np.cumsum([b - a + 1 for a, b in ev["arcs"]])[:-1]
@@ -38,8 +37,8 @@ for r, (name, f) in enumerate(rows):
         a.plot(x, mod[idx], color=S.MODEL, lw=.95, marker="o", ms=ms, mew=0)
         a.set_xlim(-.5, len(idx) - .5); a.set_ylabel(lab, labelpad=1)
         a.text(1, 1.03, eis, transform=a.transAxes, ha="right", va="bottom", fontsize=7)
-        if r == 3: a.set_xlabel("arc sample")
-    axs[0].text(-.09 if ev["ground"] else -.06, 1.27, f"({'abcd'[r]}) {name}: record {f}, {len(ev['arcs'])} interval{'s' if len(ev['arcs']) > 1 else ''}",
+        if r == 1: a.set_xlabel("arc sample (intervals concatenated)")
+    axs[0].text(-.09 if ev["ground"] else -.06, 1.27, f"({'ab'[r]}) {name}: record {f}, {len(ev['arcs'])} interval{'s' if len(ev['arcs']) > 1 else ''}",
                 transform=axs[0].transAxes, fontsize=8, ha="left", va="bottom", weight="bold")
 h = [Line2D([], [], color=S.INK, lw=1.2), Line2D([], [], color=S.MODEL, lw=1.4), Line2D([], [], color=S.GRID, lw=1)]
 fig.legend(h, ["measured", "model (estimated parameters)", "boundary between arc intervals"], loc="lower center", ncol=3,

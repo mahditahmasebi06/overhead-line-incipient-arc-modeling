@@ -8,7 +8,7 @@ S.setup()
 CU, CUD, SC, XL, XLE, SH, TP = "#d9924a", "#a8662a", "#2e2e2e", "#f3ead2", "#c9bc95", "#4a4a4a", "#c27a3a"
 CARB, ARC, ARCG = "#3b2a1e", "#ffb000", "#ffe9a8"
 rng = np.random.default_rng(3)
-fig = plt.figure(figsize=(S.COL2, 3.85))
+fig = plt.figure(figsize=(S.COL2, 3.45))
 axA = fig.add_axes([.005, .52, .40, .44]); axB = fig.add_axes([.40, .50, .20, .48]); axD = fig.add_axes([.61, .50, .385, .48])
 axC = fig.add_axes([.005, .02, .99, .42])
 for a in (axA, axB, axC, axD): a.set_axis_off()

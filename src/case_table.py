@@ -14,11 +14,12 @@ def g3(x):
 
 
 def phys(f):
-    c = C[f]; th = np.array(c["est"][str(c["best_seed"])]["theta"]); p = M.decode(th[None], f == "107")
+    c = C[f]; g = len(c["names"]) == len(M.names(True)) and "C0" in c["names"]
+    th = np.array(c["est"][str(c["best_seed"])]["theta"]); p = M.decode(th[None], g)
     o = dict(d_on=f"{p['d_on'][0]:.2f} samples", rho=f"{p['rho'][0]:.2f} ($R={p['R'][0] * PU:.1f}~\\Omega$)", L=f"{p['L'][0] * PU * 1e3:.1f} mH",
              Cp=f"{g3(p['Cp'][0] / PU * 1e6)} $\\mu$F", beta=f"{p['beta'][0]:.2f}", tau=f"{g3(p['tau'][0] * 1e3)} ms", P0=f"{g3(p['P0'][0] * PU / 1e3)} kW",
              tau_ct=f"{g3(p['tau_ct'][0] * 1e3)} ms", tau_vd=f"{g3(p['tau_vd'][0])} s")
-    if f == "107":
+    if g:
         o.update(C0=f"{g3(p['C0'][0] / PU * 1e6)} $\\mu$F", G=f"{g3(p['G'][0] / (M.W50 * p['C0'][0]))} ($G/\\omega_{{50}}C_0$)", alpha=f"{p['alpha'][0]:.2f}")
     return o
 
@@ -38,7 +39,7 @@ ROWS = [("tau", "$\\tau$", "thermal time constant of the arc", "whether the arc 
 P = {f: phys(f) for f in C}; L = []
 for key, sym, sig, eff in ROWS:
     cells = []
-    for f in ("215", "107"):
+    for f in list(C):
         if key in P[f]:
             s = C[f]["sens"][key]; dm, dp = s["minus"], s["plus"]
             fmt = lambda x: "0.00" if abs(x) < .005 else f"{x:+.2f}".replace("-", "$-$")
@@ -46,7 +47,7 @@ for key, sym, sig, eff in ROWS:
         else: cells += ["--", "--"]
     L.append(f"{sym} & {sig} & {eff} & " + " & ".join(cells) + "\\\\")
 open(f"{OUT}/tab_case.tex", "w").write("\n".join(L) + "\n"); print("\n".join(L))
-for f in ("215", "107"):
+for f in list(C):
     c = C[f]; fin = {s: h[-1] for s, h in c["hist"].items()}
     g01 = {s: next(i + 1 for i, v in enumerate(h) if v <= h[-1] + .01) for s, h in c["hist"].items()}
     print(f, "final J", {s: round(v, 4) for s, v in fin.items()}, "gen within 0.01", g01, "start", {s: round(h[0], 3) for s, h in c["hist"].items()})

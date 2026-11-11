@@ -4,7 +4,7 @@ Writes results/case.json and results/case_waves.npz."""
 import sys, os, json; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, fit as F, model as M
 
-CASES = [215, 107]
+CASES = [int(x) for x in os.environ.get("CASES", "215,95").split(",")]
 SEEDS = [0, 1, 2, 3, 4]
 X = np.load(F.DATA)["X"]; out = {}; waves = {}
 for f in CASES:
