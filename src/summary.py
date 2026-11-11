@@ -11,7 +11,7 @@ PU_V = 10e3 / np.sqrt(3) * np.sqrt(2)
 RNG = np.random.default_rng(0)
 SEEDS = os.environ.get("SEEDS", "final,seed1,seed2,seed3,seed4").split(",")
 EQS = ["resistor", "cassie", "mayr_g", "schavemaker", "schwarz", "kizilcay", "habedank"]
-ABL = ["abl_nolocalcap", "abl_novsensor", "abl_noct", "abl_aa1600", "abl_srccap"]
+ABL = ["abl_nolocalcap", "abl_nosrc", "abl_novsensor", "abl_noct", "abl_aa1600", "abl_point"]
 LONG = 82          # samples (20 ms): records whose longest arc interval is at least this long form the long-arc class
 
 
@@ -50,6 +50,7 @@ def phys(r):
     if "tau" in p: o["tau_ms"] = float(p["tau"][0] * 1e3)
     if "P0" in p: o["P0_kW"] = float(p["P0"][0] * PU_V / 1e3)
     o["tau_ct_ms"] = float(p["tau_ct"][0] * 1e3); o["tau_vd_ms"] = float(p["tau_vd"][0] * 1e3)
+    if "Cs" in p: o["Cs_uF"] = float(p["Cs"][0] / PU_V * 1e6)
     if r["ground"]:
         o["C0_uF"] = float(p["C0"][0] / PU_V * 1e6); o["alpha"] = float(p["alpha"][0])
         o["zeta0"] = float(p["G"][0] / (M.W50 * p["C0"][0]))
@@ -85,7 +86,7 @@ for f in files:
                      n_iv=int(a.n_iv), max_len=int(a.max_len), med_len=float(a.med_len), J=r["J"],
                      J_range=float(max(seedJ[f]) - min(seedJ[f])), J_med=float(np.median(seedJ[f])),
                      **{k: r.get(k, np.nan) for k in ("EI_i", "EI_q", "EI_dv", "EI_v", "EI_v0", "EI_u0", "R2_i", "R2_dv",
-                                                      "u_arc_kv", "i_arc_pk", "peak_bias")}, **phys(r)))
+                                                      "u_arc_kv", "i_arc_pk", "peak_bias")}, **{"Cs_uF": np.nan, **phys(r)}))
 df = pd.DataFrame(rows); df.to_csv(f"{R}/fit_summary.csv", index=False)
 S["n_seeds"] = len(runs); S["fit"] = {}
 IDX = ["EI_i", "EI_q", "EI_dv", "EI_v", "EI_v0", "EI_u0", "R2_i", "R2_dv", "peak_bias", "J_range"]
@@ -93,7 +94,7 @@ if len(df):
     for k, g in list(df.groupby("klass")) + [("all", df)] + [("phase", df[df.loop == "phase"])]:
         S["fit"][k] = dict(records=int(len(g)), events=int(g.grp.nunique()),
                            **{c: boot(ev_median(g, c)) for c in IDX if g[c].notna().any()})
-    PH = ["L_mH", "R_ohm", "rho", "Cp_uF", "beta", "d_on", "tau_ms", "P0_kW", "tau_ct_ms", "tau_vd_ms", "C0_uF", "alpha", "zeta0",
+    PH = ["L_mH", "R_ohm", "rho", "Cp_uF", "Cs_uF", "beta", "d_on", "tau_ms", "P0_kW", "tau_ct_ms", "tau_vd_ms", "C0_uF", "alpha", "zeta0",
           "u_arc_kv", "i_arc_pk"]
     S["phys"] = {k: {c: [float(np.nanpercentile(ev_median(g, c), q)) for q in (25, 50, 75)] for c in PH if g[c].notna().any()}
                  for k, g in df.groupby("klass")}

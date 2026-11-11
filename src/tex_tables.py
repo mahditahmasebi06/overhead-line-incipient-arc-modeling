@@ -1,7 +1,7 @@
 """LaTeX table bodies of the paper, generated from results/summary.json (written to tables/*.tex)."""
 import sys, os, json
 import numpy as np, pandas as pd
-S = json.load(open("results/summary.json")); OUT = "tables"; os.makedirs(OUT, exist_ok=True)
+S = json.load(open("results/summary.json")); SO = json.load(open("results/v2_noCs/summary.json")) if os.path.exists("results/v2_noCs/summary.json") else S; OUT = "tables"; os.makedirs(OUT, exist_ok=True)
 CL = [("phase_long", "P-L"), ("phase_short", "P-S"), ("ground", "G")]
 
 
@@ -77,37 +77,37 @@ def line(lab, e):
 
 L = []
 for key, lab, npar in NAMES:
-    e = S["equations"].get(key)
+    e = SO["equations"].get(key)
     if e: L.append(line(f"{lab} ({npar})", e))
 L.append("\\midrule")
-for key, lab in [("abl_nolocalcap", "Without $C_p$"), ("abl_novsensor", "Ideal divider"), ("abl_noct", "Ideal current sensor"),
-                 ("abl_aa1600", "Anti-aliasing filter"), ("abl_srccap", "Capacitance behind recorder")]:
-    e = S["ablation"].get(key)
+for key, lab in [("abl_nolocalcap", "Without $C_p$"), ("abl_nosrc", "Without $C_s$"), ("abl_novsensor", "Ideal divider"),
+                 ("abl_noct", "Ideal current sensor"), ("abl_aa1600", "Anti-aliasing filter"), ("abl_point", "Instantaneous sampling")]:
+    e = (S if key == "abl_nosrc" else SO)["ablation"].get(key)
     if e: L.append(line(lab, e))
 save("tab_alt", L)
 
 # prediction
-if "predict" in S:
+if "predict" in SO:
     L = []
     for k, lab in CL + [("all", "All")]:
-        r = S["predict"].get(k)
+        r = SO["predict"].get(k)
         if not r: continue
         g = lambda c: f2(r.get(c, float("nan")))
         L.append(f"{lab} & {r['events']} & {g('tr_EI_q')} & {g('te_EI_q')} & {g('fu_EI_q')} & {g('tr_EI_dv')} & {g('te_EI_dv')} & {g('fu_EI_dv')}\\\\")
     save("tab_pred", L)
 
 # settings
-if S.get("settings"):
+if SO.get("settings"):
     LAB = {"win_kr05": "relative threshold 0.05", "win_kr20": "relative threshold 0.2", "win_gap2": "merged gap 2 samples", "win_gap8": "merged gap 8 samples",
            "win_pre1": "pre-fault fit, 1 cycle", "win_pre3": "pre-fault fit, 3 cycles", "win_slow31": "slow component, 31 samples$^\\dagger$",
            "win_slow61": "slow component, 61 samples$^\\dagger$"}
     L = []
     for t, lab in LAB.items():
-        r = S["settings"].get(t)
+        r = SO["settings"].get(t)
         if not r: continue
         L.append(f"{lab} & {r['usable']} & {r['changed']} & {f2(r['mv_path'])} & {f2(r['mv_arc'])} & {f2(r['mv_return'])} & {f2(r['dEI_q'])} & {f2(r['dEI_dv'])}\\\\")
-    r = S.get("settings_ref_restarts")
+    r = SO.get("settings_ref_restarts")
     if r:
         L.append("\\midrule")
-        L.append(f"seed-0 restart vs.\\ best of other four & {S['data']['usable']} & -- & {f2(r['mv_path'])} & {f2(r['mv_arc'])} & {f2(r['mv_return'])} & {f2(r['dEI_q'])} & {f2(r['dEI_dv'])}\\\\")
+        L.append(f"seed-0 restart vs.\\ best of other four & {SO['data']['usable']} & -- & {f2(r['mv_path'])} & {f2(r['mv_arc'])} & {f2(r['mv_return'])} & {f2(r['dEI_q'])} & {f2(r['dEI_dv'])}\\\\")
     save("tab_set", L)

@@ -3,10 +3,10 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, pandas as pd, figstyle as S
 import matplotlib.pyplot as plt
 S.setup()
-PAR = ["L", "rho", "Cp", "beta", "d_on", "tau", "P0", "C0", "G", "alpha", "tau_ct", "tau_vd"]
-LAB = [r"$L$", r"$\rho$", r"$C_p$", r"$\beta$", r"$d_{on}$", r"$\tau$", r"$P_0$", r"$C_0$", r"$G$", r"$\alpha$", r"$\tau_{ct}$", r"$\tau_{vd}$"]
+PAR = ["L", "rho", "Cp", "Cs", "beta", "d_on", "tau", "P0", "C0", "G", "alpha", "tau_ct", "tau_vd"]
+LAB = [r"$L$", r"$\rho$", r"$C_p$", r"$C_s$", r"$\beta$", r"$d_{on}$", r"$\tau$", r"$P_0$", r"$C_0$", r"$G$", r"$\alpha$", r"$\tau_{ct}$", r"$\tau_{vd}$"]
 CL = ["phase_long", "phase_short", "ground"]; CLAB = ["ph-ph, long arcs", "ph-ph, short arcs", "ground"]
-sp = pd.read_csv("results/seed_spread.csv"); rc = pd.read_csv("results/recover_summary.csv") if os.path.exists("results/recover_summary.csv") else None
+sp = pd.read_csv("results/seed_spread.csv"); rc = pd.read_csv("results/v2_noCs/recover_summary.csv")
 A = np.full((3, len(PAR)), np.nan); B = A.copy(); N = np.zeros(3, int)
 for i, k in enumerate(CL):
     g = sp[sp.klass == k]

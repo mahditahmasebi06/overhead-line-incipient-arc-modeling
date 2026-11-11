@@ -30,11 +30,14 @@ substeps per sample while the gap is open and no interval is near.
 import os
 import numpy as np
 
-# Extension tested for phase-to-phase loops (NEARC_SRC=1): capacitance C_s of the network behind the recorder,
+# Phase-to-phase loops (NEARC_SRC=1, default; NEARC_SRC=0 removes it): capacitance C_s of the network behind the recorder,
 # connected at the recorder node between the two shares of the series impedance:
 #   beta L di_b/dt = -w - beta R i_b,   C_s dw/dt = i_b - i_s,   (1-beta) L di_s/dt = w - u - (1-beta) R i_s,
 # with the recorder voltage dv = H_vd{w} and the recorder current i_s.
-SRC_CAP = os.environ.get("NEARC_SRC", "0") == "1"
+# NEARC_SRC=2 applies the same element to ground loops, where the source branch also carries the return path:
+#   beta L di_b/dt = -w - beta R i_b - v_c,  C_0 dv_c/dt = i_b - i_L - G v_c,  recorder current i_s - alpha C_0 dv_c/dt.
+SRC_MODE = os.environ.get("NEARC_SRC", "1")        # default: capacitance behind the recorder for phase-to-phase loops
+SRC_CAP = SRC_MODE in ("1", "2")
 FS = 4096.0
 SUB = 16                                        # substeps per sample while an arc burns (and shortly after)
 SUB_OPEN = 4                                    # substeps per sample while the gap is open (linear circuit)
@@ -62,7 +65,8 @@ GROUPS = {"timing": ["d_on"], "path": ["rho", "L", "Cp", "beta", "Cs"], "return"
 
 
 def spec(ground, arc="mayr"):
-    net = NET_G if ground else (NET_P + [("Cs", -6, -1, True)] if SRC_CAP else NET_P)
+    cs = [("Cs", -6, -1, True)] if (SRC_CAP and not ground) or (SRC_MODE == "2" and ground) else []
+    net = (NET_G if ground else NET_P) + cs
     return TIMING + net + ARC[arc] + SENS
 
 
@@ -90,7 +94,8 @@ def simulate(theta, ground, e, arcs, arc="mayr", mech=None):
     """Simulate the recorder outputs over the arc intervals.
     theta (S, D); e (Ls,) pre-fault loop voltage; arcs: list of (first, last) sample indices.
     mech (optional): local_cap, network, vsensor, ct (False removes the element), f_aa (Hz, recorder anti-aliasing
-    low-pass before sampling), internal (True also stores gap voltage, arc current and conductance in INTERNAL).
+    low-pass before sampling), point (True: the recorder samples the current instantaneously at the end of each
+    sampling interval instead of averaging it over the interval), internal (True also stores gap voltage, arc current and conductance in INTERNAL).
     Returns i_obs, dv_obs, u0 of shape (S, Ls); zero outside [first arc start - 3, last arc end]."""
     mech = mech or {}
     p = decode(theta, ground, arc); S = np.atleast_2d(theta).shape[0]; Ls = len(e)
@@ -102,6 +107,7 @@ def simulate(theta, ground, e, arcs, arc="mayr", mech=None):
     else:
         Gc = np.zeros(S); Gam = np.zeros(S); alpha = np.zeros(S)
     aa = mech.get("f_aa") is not None
+    point = bool(mech.get("point", False))
 
     def coef(nsub):                                 # step-size dependent coefficients
         hh = 1.0 / FS / nsub
@@ -111,10 +117,10 @@ def simulate(theta, ground, e, arcs, arc="mayr", mech=None):
         if aa: c["ca"] = hh * 2 * np.pi * float(mech["f_aa"]); c["da"] = 1.0 / (1.0 + c["ca"])
         return c
     c_fine, c_open = coef(SUB), coef(SUB_OPEN)
-    src = SRC_CAP and not ground
+    src = (SRC_CAP and not ground) or (SRC_MODE == "2" and ground)
     if src:
         bb = np.clip(beta, 0.02, 0.98); Lb = bb * L; Lf = (1 - bb) * L; Rb = bb * R; Rf = (1 - bb) * R
-        ib = np.zeros(S); w = np.zeros(S)
+        ib = np.zeros(S); w = np.zeros(S); ib_avg = np.zeros(S)
     a_ct = p["tau_ct"] / (p["tau_ct"] + 1.0 / FS) if mech.get("ct", True) else np.ones(S)
     a_vd = p["tau_vd"] / (p["tau_vd"] + 1.0 / FS) if mech.get("vsensor", True) else np.ones(S)
     if aa:
@@ -140,6 +146,7 @@ def simulate(theta, ground, e, arcs, arc="mayr", mech=None):
         h = c["h"]; hL = c["hL"]; hCp = c["hCp"]; hC0 = c["hC0"]; bden = c["bden"]
         if aa: ca = c["ca"]; da = c["da"]
         i_begin = (fi2 if aa else i).copy(); i_avg = np.zeros(S); ia_avg = np.zeros(S)
+        if src: ib_avg = np.zeros(S)
         for k in range(nsub):
             tn = n + k / nsub; ts = tn / FS
             ev = e_ext[n] + (e_ext[n + 1] - e_ext[n]) * ((k + 1) / nsub)
@@ -170,14 +177,19 @@ def simulate(theta, ground, e, arcs, arc="mayr", mech=None):
             rv = bden * (vc - hC0 * iL)                # vc+ = rv + bden*hC0*i+
             if src:
                 hb = h / Lb; hf = h / Lf; hs = h / p["Cs"]; q1 = 1.0 / (1.0 + hb * Rb)
-                Dn = 1.0 + hs * hb * q1; Aw = (w + hs * ib * q1) / Dn; Bw = hs / Dn
+                q2 = q1 / (1.0 + q1 * hb * bden * hC0)
+                Dn = 1.0 + hs * q2 * hb; Aw = (w + hs * q2 * (ib - hb * rv)) / Dn; Bw = hs / Dn
                 i_new = (i + hf * (Aw - ru)) / (1.0 + hf * Rf + hf * Bw + hf * a * hCp)
-                w = Aw - Bw * i_new; ib = (ib - hb * w) * q1
+                w = Aw - Bw * i_new; ib = q2 * (ib - hb * rv - hb * w)
+                u = ru + a * hCp * i_new
+                vc = rv + bden * hC0 * ib
+                ib_avg += ib / nsub
             else:
                 i_new = (i - hL * (ru + rv)) / (1.0 + hL * R + hL * (a * hCp + bden * hC0))
-            u = ru + a * hCp * i_new
-            vc = rv + bden * hC0 * i_new
+                u = ru + a * hCp * i_new
+                vc = rv + bden * hC0 * i_new
             iL = iL + h * Gam * vc
+            di_last = (i_new - i) / h
             i = i_new
             if aa:
                 fi1 = (fi1 + ca * i) * da; fi2 = (fi2 + ca * fi1) * da
@@ -215,9 +227,13 @@ def simulate(theta, ground, e, arcs, arc="mayr", mech=None):
             lng = np.where(burning, np.clip(lng + np.clip(dl, -50, 50), lmin, lmax + (0.7 if arc == "habedank" else 0.0)), lng)
         io, vco, iLo = (fi2, fv2, fl2) if aa else (i, vc, iL)
         didt = (io - i_begin) * FS
+        if point: i_avg = io.copy(); didt = di_last
         if rec:
             INTERNAL["u_gap"][:, n] = e_ext[n + 1] + u; INTERNAL["i_arc"][:, n] = ia_avg; INTERNAL["g"][:, n] = g
-        x_true = (1 - alpha) * i_avg + alpha * (iLo + Gc * vco) if net else i_avg
+        if net and src:
+            x_true = i_avg - alpha * (ib_avg - iLo - Gc * vco)
+        else:
+            x_true = (1 - alpha) * i_avg + alpha * (iLo + Gc * vco) if net else i_avg
         y_ct = a_ct * (y_ct + x_true - x_prev); x_prev = x_true
         i_obs[:, n] = y_ct
         x_dv = w if src else -vco - beta * (R * i_avg + L * didt)

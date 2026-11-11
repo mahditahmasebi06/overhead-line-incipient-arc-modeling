@@ -73,6 +73,8 @@ def informed_seeds(ev, n, rng, arc):
                 d["L"] = -2 * np.log10(2 * np.pi * f_r * 10 ** rng.normal(0, 0.12)) - d["C0"]
         elif f_r is not None and rng.random() < 0.6:             # L-Cp oscillation at the observed frequency
             d["Cp"] = -2 * np.log10(2 * np.pi * f_r * 10 ** rng.normal(0, 0.12)) - d["L"]
+        if "Cs" in d and f_r is not None and rng.random() < 0.5:   # (1-beta)L-Cs oscillation behind the recorder
+            d["Cs"] = -2 * np.log10(2 * np.pi * f_r * 10 ** rng.normal(0, 0.12)) - d["L"] - np.log10(max(1 - d["beta"], .05))
         seeds.append([d[k] for k in nm])
     return np.clip(np.array(seeds), b[:, 0], b[:, 1])
 

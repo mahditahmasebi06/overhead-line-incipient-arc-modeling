@@ -5,12 +5,11 @@ import matplotlib.pyplot as plt
 S.setup(); rng = np.random.default_rng(0)
 ROWS = [("arc_resistor", "constant resistance (1)"), ("arc_cassie", "Cassie (2)"), ("arc_mayr_g", "Mayr, growing cooling (3)"),
         ("arc_schavemaker", "Schavemaker (3)"), ("arc_kizilcay", "Kizilcay (3)"), ("arc_schwarz", "Schwarz (4)"),
-        ("arc_habedank", "Habedank (4)"), None, ("abl_nolocalcap", r"without $C_p$"), ("abl_novsensor", "ideal divider"),
-        ("abl_noct", "ideal current sensor"), ("abl_aa1600", "with anti-aliasing filter"),
-        ("abl_srccap", "capacitance behind recorder")]
+        ("arc_habedank", "Habedank (4)"), None, ("abl_nolocalcap", r"without $C_p$"), ("abl_nosrc", r"without $C_s$"), ("abl_novsensor", "ideal divider"),
+        ("abl_noct", "ideal current sensor"), ("abl_aa1600", "with anti-aliasing filter")]
 CL = [("phase_long", "phase-to-phase loops, long arcs"), ("phase_short", "phase-to-phase loops, short arcs"),
       ("ground", "ground loops")]
-fs = pd.read_csv("results/fit_summary.csv")
+fs = pd.read_csv("results/v2_noCs/fit_summary.csv")
 
 
 def boot(x):
@@ -28,7 +27,7 @@ for ax, (k, title) in zip(axs, CL):
     for row in ROWS:
         y -= 1
         if row is None: ax.axhline(y, color=S.GRID, lw=.5); continue
-        tag, lab = row; yt.append(y); yl.append(lab); p = f"results/vs_{tag}.csv"
+        tag, lab = row; yt.append(y); yl.append(lab); p = f"results/vs_{tag}.csv" if tag == "abl_nosrc" else f"results/v2_noCs/vs_{tag}.csv"
         if not os.path.exists(p): continue
         d = pd.read_csv(p); d = d[d.klass == k]
         if not len(d): continue

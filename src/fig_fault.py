@@ -5,7 +5,7 @@ import numpy as np, pandas as pd, fit as F, model as M, figstyle as S
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 S.setup()
-df = pd.read_csv("results/fit_summary.csv"); X = np.load(F.DATA)["X"]
+df = pd.read_csv("results/v2_noCs/fit_summary.csv"); X = np.load(F.DATA)["X"]
 g = df[df.max_len >= 150]; f = int(sys.argv[1]) if len(sys.argv) > 1 else int(g.iloc[(g.EI_q - g.groupby("grp").EI_q.median().median()).abs().argmin()].file)
 ev = F.prepare(X[f - 1]); a, b = ev["arcs"][0]; w = slice(a - 2, b + 2); t = (np.arange(len(ev["i_m"])) - a) / 4.096
 EQ = [("resistor", "constant resistance", "#8a8a8a", (0, (1, 1))), ("cassie", "Cassie", "#009e73", "-"), ("mayr_g", "Mayr, growing cooling", "#56b4e9", "-"),
@@ -14,7 +14,7 @@ EQ = [("resistor", "constant resistance", "#8a8a8a", (0, (1, 1))), ("cassie", "C
 
 
 def run(tag, arc):
-    p = f"results/fits_{tag}.jsonl"
+    p = f"results/v2_noCs/fits_{tag}.jsonl"
     if not os.path.exists(p): return None
     r = {json.loads(l)["file"]: json.loads(l) for l in open(p)}.get(f)
     if r is None or "theta" not in r: return None
