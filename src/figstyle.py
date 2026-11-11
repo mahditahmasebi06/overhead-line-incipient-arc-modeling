@@ -7,13 +7,12 @@ One visual system for every figure:
   * Sequential map (light grey -> navy) for errors, diverging map (blue <- white -> vermillion) for signed changes.
 Figures are written at final print width (3.5 in single column, 7.16 in double column) as vector PDF.
 """
+import os
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
 import numpy as np
-import os
-FIGDIR = os.environ.get("FIGDIR", "figs")
 
 COL1, COL2 = 3.5, 7.16                     # IEEE column widths (in)
 INK = "#1a1a1a"                            # measured data, text
@@ -39,6 +38,9 @@ def setup():
         "axes.titlepad": 3, "legend.frameon": False, "legend.handlelength": 1.4, "legend.borderaxespad": .2,
         "pdf.fonttype": 42, "savefig.dpi": 300, "axes.titlelocation": "left",
     })
+
+
+FIGDIR = os.environ.get("FIGDIR", "figs")
 
 
 def save(fig, name, **kw):
