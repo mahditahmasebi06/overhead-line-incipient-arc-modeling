@@ -8,7 +8,8 @@ CASES = [int(x) for x in os.environ.get("CASES", "215,95").split(",")]
 SEEDS = [0, 1, 2, 3, 4]
 X = np.load(F.DATA)["X"]; out = {}; waves = {}
 for f in CASES:
-    ev = F.prepare(X[f - 1]); g = ev["ground"]; nm = M.names(g); b = np.array(M.bounds(g)); sp = M.spec(g)
+    ev = F.prepare(X[f - 1]); g = ev["ground"]; bh = ev["behind"]; arc, _ = F.reference(ev)
+    nm = F.names(ev); b = np.array(F.bounds(ev)); sp = M.spec(g, arc, bh)
     hist = {}; ests = {}
     for sd in SEEDS:
         h = []
@@ -29,7 +30,7 @@ for f in CASES:
     m, _ = F.evaluate(ev, th)
     W[f"{f}_ug"] = M.INTERNAL["u_gap"][0].copy(); W[f"{f}_ia"] = M.INTERNAL["i_arc"][0].copy()
     waves.update(W)
-    out[f] = dict(names=nm, best_seed=sb, J=J0, est=ests, hist=hist, sens=sens, metrics=m, phys=None)
+    out[f] = dict(names=nm, behind=bool(bh), arc=arc, best_seed=sb, J=J0, est=ests, hist=hist, sens=sens, metrics=m, phys=None)
     print(f, "best seed", sb, "J", round(J0, 4), {k: round(v["J"], 4) for k, v in ests.items()}, flush=True)
 json.dump(out, open("results/case.json", "w"), indent=1)
 np.savez_compressed("results/case_waves.npz", **waves)

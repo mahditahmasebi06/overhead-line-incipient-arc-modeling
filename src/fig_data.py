@@ -6,8 +6,8 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 S.setup()
 X = np.load(F.DATA)["X"]
-PICK = [(75, "phase-to-phase, long arc"), (91, "phase-to-phase, short arcs"),
-        (107, "ground, two arcs"), (4, "ground, repeated arcs")]
+PICK = [(75, "P-F, arc on feeder"), (91, "P-B, arc behind recorder"),
+        (107, "G, two arcs"), (4, "G, repeated arcs")]
 fig, axs = plt.subplots(2, 4, figsize=(S.COL2, 3.0), sharex="col",
                         gridspec_kw=dict(hspace=.14, wspace=.36, left=.062, right=.995, top=.92, bottom=.2))
 for c, (f, name) in enumerate(PICK):
@@ -22,7 +22,7 @@ for c, (f, name) in enumerate(PICK):
             ax.plot(t[w], ev["i_m"][w], color=S.INK, lw=.75)
             ax.axhline(ev["thr"], color=S.MARK, lw=.5, ls=(0, (1, 1.5))); ax.axhline(-ev["thr"], color=S.MARK, lw=.5, ls=(0, (1, 1.5)))
             ax.set_title(f"({'abcd'[c]}) record {f}: {name}", fontsize=6.8, pad=3, loc="left", x=-.12)
-            if c == 0: ax.set_ylabel("fault current (A)")
+            if c == 0: ax.set_ylabel("recorded current (A)")
         else:
             ax.plot(t[w], ev["v_m"][w], color=S.INK, lw=.75)
             ax.plot(t[w], ev["e"][w], color=S.MUTED, lw=.6, ls=(0, (2, 1.2)))

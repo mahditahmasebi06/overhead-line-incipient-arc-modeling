@@ -20,12 +20,15 @@ for r, f in enumerate(keys):
     for sd, h in c["hist"].items():
         best = sd == str(c["best_seed"])
         ax.plot(np.arange(1, len(h) + 1), h, color=S.MODEL if best else S.MUTED, lw=1.1 if best else .6, zorder=3 if best else 2)
-    ax.set_xlabel("generation"); ax.set_ylabel("best $J$"); ax.set_xlim(0, 81)
+    ax.set_xlabel("generation"); ax.set_ylabel("best $J$"); ax.set_xlim(0, max(len(h) for h in c["hist"].values()) + 1)
     fin = sorted(h[-1] for h in c["hist"].values())
     ax.text(.95, .92, f"5 restarts\nfinal $J$: {fin[0]:.3f}–{fin[-1]:.3f}", transform=ax.transAxes, ha="right", va="top", fontsize=6.3)
-    sig = [(ev["i_m"], io, "current $i$ (A)", f"EI$_i$ = {m['EI_i']:.3f}\nEI$_q$ = {m['EI_q']:.3f}")]
+    bh = ev["behind"]
+    if bh: lo, hi = a0 - 12, min(len(t), b1 + 25); w = slice(lo, hi); ws = slice(a0 - 3, b1 + 1)
+    sig = [(ev["i_m"], io, "feeder current $i$ (A)" if bh else "current $i$ (A)",
+            f"EI$_i$ = {m['EI_i']:.2f}" if bh else f"EI$_i$ = {m['EI_i']:.3f}\nEI$_q$ = {m['EI_q']:.3f}")]
     sig.append((ev["u0"], u0, "$u_0$ (p.u.)", f"EI$_{{u0}}$ = {m['EI_u0']:.2f}\nEI$_{{dv}}$ = {m['EI_dv']:.2f}") if ev["ground"]
-               else (ev["dv_m"], vo, r"$\Delta v$ (p.u.)", f"EI$_{{dv}}$ = {m['EI_dv']:.2f} (noise-dominated)"))
+               else (ev["dv_m"], vo, r"$\Delta v$ (p.u.)", f"EI$_{{dv}}$ = {m['EI_dv']:.2f}" + ("" if bh else " (noise-dominated)")))
     for k, (meas, mod, lab, txt) in enumerate(sig):
         ax = axs[r, k + 1]
         for aa, bb in ev["arcs"]: ax.axvspan(t[aa] - .12, t[bb] + .12, color=S.SHADE, lw=0, zorder=0)
@@ -33,7 +36,12 @@ for r, f in enumerate(keys):
         ax.set_xlim(t[lo], t[hi - 1]); ax.set_ylabel(lab); ax.set_xlabel("time from arc start (ms)")
         ax.set_title(txt.replace("\n", ", "), fontsize=6.8)
     # annotations on the recorder signals
-    if not ev["ground"]:
+    if bh:
+        ax = axs[r, 2]; y = ax.get_ylim()
+        ax.annotate("ignition taken\nfrom record", xy=(t[a0], 0), xytext=(t[a0] - 2.2, y[1] * .55), fontsize=6.0, ha="right", arrowprops=A)
+        ax = axs[r, 1]; y = ax.get_ylim()
+        ax.text(.97, .04, "response of the\nmonitored feeder", transform=ax.transAxes, fontsize=6.0, ha="right", va="bottom")
+    elif not ev["ground"]:
         ax = axs[r, 1]; y = ax.get_ylim()
         ax.annotate("", xy=(t[b1], y[0] * .88), xytext=(t[a0], y[0] * .88), arrowprops=dict(arrowstyle="<->", lw=.6, color="#333333"))
         ax.text((t[a0] + t[b1]) / 2, y[0] * .8, f"arc interval {(b1 - a0 + 1) / 4.096:.1f} ms", ha="center", va="bottom", fontsize=6.3)
@@ -46,14 +54,24 @@ for r, f in enumerate(keys):
         ax.annotate("strike", xy=(t[a0 + 1], ev["i_m"][a0 + 1]), xytext=(t[a0] - 2.5, ev["i_m"][a0 + 1] * .7), fontsize=6.0, ha="right", arrowprops=A)
     # influence of the dominating parameters
     ax = axs[r, 3]
-    if not ev["ground"]:
-        p1, p2, kk, meas = "tau", "P0", 0, ev["i_m"]
+    if bh:
+        meas = ev["dv_m"]
+        ax.plot(t[w], meas[w], color=S.INK, lw=.6); ax.plot(t[ws], vo[ws], color=S.MODEL, lw=.9)
+        ax.plot(t[ws], Wv[f"{f}_Cs_m"][1][ws], color=CM, lw=.8, ls=(0, (3, 1.2)))
+        ax.plot(t[ws], Wv[f"{f}_Cs_p"][1][ws], color=CP, lw=.8, ls=(0, (1, 1)))
+        s = c["sens"]["Cs"]
+        ax.text(.97, .03, f"$C_s$ / 2: $\\Delta J$ = {s['minus']:+.2f}\n$C_s\\times$2: $\\Delta J$ = {s['plus']:+.2f}", transform=ax.transAxes, fontsize=6.0,
+                va="bottom", ha="right", bbox=dict(fc="white", ec="none", alpha=.85, pad=.4))
+        ax.set_ylabel(r"$\Delta v$ (p.u.)")
+    elif not ev["ground"]:
+        meas = ev["i_m"]
         ax.plot(t[w], meas[w], color=S.INK, lw=.6); ax.plot(t[ws], io[ws], color=S.MODEL, lw=.9)
-        ax.plot(t[ws], Wv[f"{f}_tau_m"][0][ws], color=CM, lw=.8, ls=(0, (3, 1.2)))
-        ax.plot(t[ws], Wv[f"{f}_P0_p"][0][ws], color=CP, lw=.8, ls=(0, (1, 1)))
-        s1, s2 = c["sens"]["tau"]["minus"], c["sens"]["P0"]["plus"]
-        ax.text(.03, .03, f"$\\tau$ / 2: $\\Delta J$ = {s1:+.2f}\n$P_0\\times$2: $\\Delta J$ = {s2:+.2f}", transform=ax.transAxes, fontsize=6.0, va="bottom", bbox=dict(fc="white", ec="none", alpha=.85, pad=.4))
-        ax.annotate("arc goes out at\nfirst current zero", xy=(t[a0] + 12, 0), xytext=(t[a0] + 16, ax.get_ylim()[1] * .55 if ax.get_ylim()[1] > 0 else 400),
+        ax.plot(t[ws], Wv[f"{f}_tauP_m"][0][ws], color=CM, lw=.8, ls=(0, (3, 1.2)))
+        ax.plot(t[ws], Wv[f"{f}_tauP_p"][0][ws], color=CP, lw=.8, ls=(0, (1, 1)))
+        s1, s2 = c["sens"]["tauP"]["minus"], c["sens"]["tauP"]["plus"]
+        ax.text(.03, .03, f"$\\tau_P$ / 2: $\\Delta J$ = {s1:+.2f}\n$\\tau_P\\times$2: $\\Delta J$ = {s2:+.2f}", transform=ax.transAxes, fontsize=6.0, va="bottom", bbox=dict(fc="white", ec="none", alpha=.85, pad=.4))
+        k2 = a0 + int(27 * 4.096)
+        ax.annotate("faster cooling:\narc goes out early", xy=(t[k2], Wv[f"{f}_tauP_m"][0][k2]), xytext=(t[a0] + 8, ax.get_ylim()[1] * .55),
                     fontsize=6.0, ha="left", arrowprops=A)
         ax.set_ylabel("current $i$ (A)")
     else:
@@ -67,11 +85,13 @@ for r, f in enumerate(keys):
         ax.set_ylabel("$u_0$ (p.u.)")
     for aa, bb in ev["arcs"]: ax.axvspan(t[aa] - .12, t[bb] + .12, color=S.SHADE, lw=0, zorder=0)
     ax.set_xlim(t[lo], t[hi - 1]); ax.set_xlabel("time from arc start (ms)")
-    loop = "ground loop" if ev["ground"] else "phase-to-phase loop"
-    title = f"({'ab'[r]}) record {f}: {loop}, {len(ev['arcs'])} arc interval{'s' if len(ev['arcs']) > 1 else ''}" + \
-            (" (best-fitted ground loop)" if ev["ground"] else " (long arc)")
+    if bh: title = f"({'ab'[r]}) record {f}: phase-to-phase loop, arc behind the recorder (P-B, best-fitted record)"
+    else:
+        loop = "ground loop" if ev["ground"] else "phase-to-phase loop"
+        title = f"({'ab'[r]}) record {f}: {loop}, {len(ev['arcs'])} arc interval{'s' if len(ev['arcs']) > 1 else ''}" + \
+                (" (best-fitted ground loop)" if ev["ground"] else " (P-F, arc on the monitored feeder)")
     axs[r, 0].text(-.42, 1.15, title, transform=axs[r, 0].transAxes, fontsize=8, weight="bold", ha="left")
-    axs[r, 3].set_title("influence of " + ("arc parameters" if not ev["ground"] else "$C_0$"), fontsize=7)
+    axs[r, 3].set_title("influence of " + ("$C_s$" if bh else "the cooling growth $\\tau_P$" if not ev["ground"] else "$C_0$"), fontsize=7)
 h = [Line2D([], [], color=S.INK, lw=1.1), Line2D([], [], color=S.MODEL, lw=1.3), Line2D([], [], color=S.MUTED, lw=.9), Patch(color=S.SHADE),
      Line2D([], [], color=CM, lw=1.1, ls=(0, (3, 1.2))), Line2D([], [], color=CP, lw=1.1, ls=(0, (1, 1)))]
 fig.legend(h, ["measured", "model (best restart)", "other restarts", "arc intervals (used in $J$)", "parameter halved", "parameter doubled"],

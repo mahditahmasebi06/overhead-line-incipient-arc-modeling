@@ -4,8 +4,8 @@ import numpy as np, figstyle as S
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle, Rectangle, FancyArrowPatch
 S.setup()
-fig, ax = plt.subplots(figsize=(S.COL1, 2.75))
-ax.set_xlim(-.15, 8.15); ax.set_ylim(-.62, 4.55); ax.set_aspect('equal'); ax.axis('off')
+fig, ax = plt.subplots(figsize=(S.COL1, 4.6))
+ax.set_xlim(-.15, 8.15); ax.set_ylim(-4.0, 4.55); ax.set_aspect('equal'); ax.axis('off')
 LW = .9; C = S.INK
 
 
@@ -59,7 +59,6 @@ yT, yN, yG = 3.3, 1.55, 0.0
 line([.4, .4], [yG, yT]); dot(.4, yT); T(.12, 1.6, 'source side', fontsize=7, rotation=90)
 line([.4, .55], [yT, yT]); ax.add_patch(Rectangle((.55, yT - .14), .6, .28, fill=False, lw=.9)); T(.85, yT + .38, r'$\beta Z$', fontsize=7)
 line([1.15, 1.45], [yT, yT]); ax.add_patch(Circle((1.6, yT), .17, fill=False, lw=.9, ec=S.MODEL)); line([1.77, 2.25], [yT, yT])
-dot(1.24, yT); capacitor((1.24, yT), (1.24, yT - 1.05), wp=.2); ground(1.24, yT - 1.05); T(.93, yT - .62, r'$C_s$', fontsize=7)
 # recorder: Rogowski coil (current) and capacitive divider (voltage)
 ax.add_patch(Rectangle((1.3, yT - .5), .62, 1.02, fill=False, lw=.6, ls=(0, (2, 1.5)), ec=S.MODEL))
 T(1.61, yT + .7, 'recorder', color=S.MODEL, fontsize=6.5)
@@ -105,5 +104,32 @@ T(7.75, .78, r'$v_c$', color=S.MUTED)
 T(1.55, 2.42, r'$i_{\rm obs}=\mathcal{H}_{ct}\{i_s-\alpha\,i_{C0}\}$', ha='left', fontsize=6.5)
 T(1.55, 2.07, r'$\Delta v=\mathcal{H}_{vd}\{v_r\}$', ha='left', fontsize=6.5)
 T(1.55, 1.72, r'$u_0=\mathcal{H}_{vd}\{-v_c\}$', ha='left', fontsize=6.5)
-T(4.1, -.55, r'phase-to-phase loops: $N$ tied to ground ($v_c\equiv0$); $C_s$: phase-to-phase loops only', fontsize=6.3, color=S.MUTED)
+T(4.1, -.55, r'P-F: $N$ tied to ground ($v_c\equiv0$)', fontsize=6.3, color=S.MUTED)
+T(-.1, 4.42, '(a) arc on the monitored feeder: classes P-F and G', fontsize=7, ha='left', weight='bold')
+# ---------------------------------------------------------------- (b) arc behind the recorder (class P-B)
+T(-.1, -1.0, '(b) arc behind the recorder: class P-B', fontsize=7, ha='left', weight='bold')
+yt, yb, yg = -1.8, -2.55, -3.4
+line([.35, .35], [yg, yt]); line([.35, .5], [yt, yt]); ax.add_patch(Rectangle((.5, yt - .14), .6, .28, fill=False, lw=.9))
+T(.8, yt + .36, r'$\beta Z$', fontsize=7); line([1.1, 1.5], [yt, yt])
+line([1.5, 1.5], [yt + .08, yb - .08], lw=2.6); T(1.5, yt + .32, 'busbar', fontsize=6.3, color=S.MUTED)
+capacitor((1.5, yb), (1.5, yg)); T(1.12, (yb + yg) / 2, r'$C_s$', fontsize=7); T(1.5, yb - .2, r'$w$', fontsize=6.5, ha='left')
+# faulted feeder: (1-beta)Z, local capacitance and the arc
+line([1.5, 2.35], [yt, yt]); resistor((2.35, yt), (3.15, yt)); inductor((3.15, yt), (3.95, yt)); T(3.15, yt + .5, r'$(1-\beta)Z$', fontsize=7)
+line([3.95, 6.6], [yt, yt]); dot(5.0, yt); T(5.0, yt + .28, r'$F$', fontsize=7)
+capacitor((5.0, yt), (5.0, yg)); T(4.65, (yt + yg) / 2 + .15, r'$C_p$', fontsize=7)
+x = 6.6; line([x, x], [yt, yt - .15]); dot(x, yt - .15); line([x, x + .25], [yt - .15, yt - .42], lw=1.0); dot(x, yt - .52)
+T(x + .78, yt - .3, r'$t\geq a_1$', fontsize=6.5, color=S.MODEL)
+ax.add_patch(Rectangle((x - .14, yt - 1.1), .28, .42, fill=False, lw=.9)); line([x, x], [yt - .52, yt - .68])
+ax.annotate('', xy=(x + .26, yt - .62), xytext=(x - .26, yt - 1.16), arrowprops=dict(arrowstyle='-|>', lw=.7, color=S.MODEL, mutation_scale=6))
+T(x + .55, yt - .9, r'$g(t)$', fontsize=7, color=S.MODEL); line([x, x], [yt - 1.1, yg])
+ax.add_patch(Rectangle((4.45, yg + .08), 3.6, yt - yg + .22, fill=False, lw=.6, ls=(0, (2, 1.5)), ec=S.MODEL))
+T(7.5, yg + .3, 'faulted feeder', fontsize=6, color=S.MODEL)
+# monitored feeder with the recorder: series R_l-L_l and capacitance C_l
+line([1.5, 1.95], [yb, yb]); ax.add_patch(Circle((2.12, yb), .17, fill=False, lw=.9, ec=S.MODEL)); line([2.29, 2.7], [yb, yb])
+T(2.12, yb + .36, 'recorder', fontsize=6.3, color=S.MODEL); dot(2.7, yb)
+capacitor((2.7, yb), (2.7, yg)); T(2.38, (yb + yg) / 2 - .05, r'$C_l$', fontsize=7)
+resistor((2.7, yb), (3.4, yb)); inductor((3.4, yb), (4.1, yb)); line([4.1, 4.1], [yb, yg]); T(3.4, yb + .32, r'$R_l,\ L_l$', fontsize=6.5)
+T(3.5, yb - .5, 'monitored feeder', fontsize=6, color=S.MUTED)
+line([.35, x], [yg, yg]); ground(2.0, yg)
+T(-.05, yg - .45, r'$\Delta v=\mathcal{H}_{vd}\{w\}$, $i_{\rm obs}=$ current of the monitored feeder', fontsize=6.2, ha='left')
 S.save(fig, 'fig_circuit', bbox_inches='tight', pad_inches=.02)

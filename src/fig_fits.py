@@ -16,14 +16,14 @@ def closest(g):
 
 
 G = df[df.klass == "ground"]
-rows = [("phase-to-phase loop, short arcs (median record of the class)", closest(df[df.klass == "phase_short"])),
-        ("ground loop (median record of the class)", closest(G))]
+rows = [("P-B, arc behind the recorder (median record of the class)", closest(df[df.klass == "phase_short"])),
+        ("G, ground loop (median record of the class)", closest(G))]
 fig = plt.figure(figsize=(S.COL2, 2.75))
 gs = GridSpec(2, 6, figure=fig, hspace=1.0, wspace=.75, left=.065, right=.995, top=.88, bottom=.2)
 for r, (name, f) in enumerate(rows):
     rec = recs[f]; ev = F.prepare(X[f - 1]); m, (io, vo, u0) = F.evaluate(ev, np.array(rec["theta"]))
     idx = np.where(ev["mask"])[0]; x = np.arange(len(idx)); edges = np.cumsum([b - a + 1 for a, b in ev["arcs"]])[:-1]
-    sig = [(ev["i_m"], io, r"$i$ (A)", f"EI$_i$ = {m['EI_i']:.2f}, EI$_q$ = {m['EI_q']:.2f}"),
+    sig = [(ev["i_m"], io, r"$i$ (A)", f"EI$_i$ = {m['EI_i']:.2f}" + ("" if ev["behind"] else f", EI$_q$ = {m['EI_q']:.2f}")),
            (ev["dv_m"], vo, r"$\Delta v$ (p.u.)", f"EI$_{{dv}}$ = {m['EI_dv']:.2f}")]
     if ev["ground"]:
         sig.append((ev["u0"], u0, r"$u_0$ (p.u.)", f"EI$_{{u0}}$ = {m['EI_u0']:.2f}"))
@@ -37,7 +37,7 @@ for r, (name, f) in enumerate(rows):
         a.plot(x, mod[idx], color=S.MODEL, lw=.95, marker="o", ms=ms, mew=0)
         a.set_xlim(-.5, len(idx) - .5); a.set_ylabel(lab, labelpad=1)
         a.text(1, 1.03, eis, transform=a.transAxes, ha="right", va="bottom", fontsize=7)
-        if r == 1: a.set_xlabel("arc sample (intervals concatenated)")
+        if r == 1 or ev["behind"]: a.set_xlabel("arc sample (intervals concatenated)" if r == 1 else "sample from the ignition")
     axs[0].text(-.09 if ev["ground"] else -.06, 1.27, f"({'ab'[r]}) {name}: record {f}, {len(ev['arcs'])} interval{'s' if len(ev['arcs']) > 1 else ''}",
                 transform=axs[0].transAxes, fontsize=8, ha="left", va="bottom", weight="bold")
 h = [Line2D([], [], color=S.INK, lw=1.2), Line2D([], [], color=S.MODEL, lw=1.4), Line2D([], [], color=S.GRID, lw=1)]

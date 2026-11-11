@@ -36,8 +36,16 @@ import numpy as np
 # with the recorder voltage dv = H_vd{w} and the recorder current i_s.
 # NEARC_SRC=2 applies the same element to ground loops, where the source branch also carries the return path:
 #   beta L di_b/dt = -w - beta R i_b - v_c,  C_0 dv_c/dt = i_b - i_L - G v_c,  recorder current i_s - alpha C_0 dv_c/dt.
-SRC_MODE = os.environ.get("NEARC_SRC", "1")        # default: capacitance behind the recorder for phase-to-phase loops
+SRC_MODE = os.environ.get("NEARC_SRC", "0")        # default: no capacitance at the recorder node of a loop with the arc on the
+                                                   # monitored feeder (the arc-behind-the-recorder topology always has its busbar C_s)
 SRC_CAP = SRC_MODE in ("1", "2")
+# NEARC_INIT=1: every arc interval is an initial-value problem. At the ignition instant (taken from the recording) the
+# network state is taken from the recording as well: the recorder voltage and current one sample before ignition (and
+# the neutral voltage for ground loops) set the corresponding model states; the states that are not recorded follow
+# from the network equations and the first differences of the recorded signals. Between the intervals nothing is
+# simulated, so the elements that only act there (arc-suppression coil, zero-sequence conductance) are not part of
+# the model. NEARC_INIT=0: one continuous simulation from rest at the first interval (previous version).
+INIT = os.environ.get("NEARC_INIT", "0") == "1"
 FS = 4096.0
 SUB = 16                                        # substeps per sample while an arc burns (and shortly after)
 SUB_OPEN = 4                                    # substeps per sample while the gap is open (linear circuit)
@@ -60,29 +68,49 @@ ARC = {"mayr": [("tau", LOG_H, -2, True), ("P0", -1, 3, True)],
        "habedank": [("tau", LOG_H, -2, True), ("Uc", -2, 0.5, True), ("tau_m", LOG_H, -2, True), ("P0", -1, 3, True)],
        "resistor": [("g0", -1, 4, True)]}
 SENS = [("tau_ct", -2, 1, True), ("tau_vd", -3, 1, True)]
-GROUPS = {"timing": ["d_on"], "path": ["rho", "L", "Cp", "beta", "Cs"], "return": ["C0", "G", "alpha"],
+# Arc behind the recorder (phase-to-phase loops whose superimposed energy flows into the monitored feeder): the arc
+# current is not recorded. The arc branch leaves the busbar node (voltage w, capacitance C_s) on the side that the
+# recorder does not see; the recorder measures w and the response of the monitored feeder to it,
+#   L_l di_l/dt = w - R_l i_l,   i_rec = i_l + C_l dw/dt        (series R-L load and feeder capacitance).
+# i_rec is linear in 1/R_l and C_l for a given tau_l = L_l/R_l, so these three follow from the simulated w by
+# non-negative least squares over a grid of tau_l (TAUS) instead of the search (see fit.feeder_current); the
+# feeder current is small against the fault current and is left out of the busbar node equation. The response of
+# the current sensor cannot be separated from the feeder admittance and is not a parameter of these records.
+# The recorded voltage fixes the fault-branch current only up to the unknown loop inductance, so L is not estimated
+# but fixed at L_NOM (50 mH, the median of the loops with the arc on the monitored feeder); currents, P0 and the
+# capacitances of these records scale with the assumed value, voltages and time constants do not.
+L_NOM = 50e-3 / (10e3 / np.sqrt(3) * np.sqrt(2))
+TIMING_B = [("d_on", -6.0, 2.0, False)]
+NET_B = [("rho", -1, 0.3, True), ("Cp", -5, 1.5, True), ("beta", 0.02, 0.98, False), ("Cs", -5, 1.5, True)]
+SENS_B = [("tau_vd", -3, 1, True)]
+TAUS = np.logspace(-4.3, -1.7, 8)              # grid of the feeder time constant tau_l (s)
+BASIS = {}                                      # filled by simulate() for records with the arc behind the recorder
+GROUPS = {"timing": ["d_on"], "path": ["rho", "L", "Cp", "beta", "Cs"], "return": ["C0", "G", "alpha"], "feeder": ["Rl", "tau_l", "Cl"],
           "arc": ["tau", "P0", "tauP", "Uc", "a", "b", "ua", "r0", "P1", "tau_m", "g0"], "sensor": ["tau_ct", "tau_vd"]}
 
 
-def spec(ground, arc="mayr"):
+def spec(ground, arc="mayr", behind=False):
+    if behind: return TIMING_B + NET_B + ARC[arc] + SENS_B
     cs = [("Cs", -6, -1, True)] if (SRC_CAP and not ground) or (SRC_MODE == "2" and ground) else []
     net = (NET_G if ground else NET_P) + cs
+    if INIT and ground: net = [x for x in net if x[0] != "G"]
     return TIMING + net + ARC[arc] + SENS
 
 
-def names(ground, arc="mayr"):
-    return [s[0] for s in spec(ground, arc)]
+def names(ground, arc="mayr", behind=False):
+    return [s[0] for s in spec(ground, arc, behind)]
 
 
-def bounds(ground, arc="mayr"):
-    return [(s[1], s[2]) for s in spec(ground, arc)]
+def bounds(ground, arc="mayr", behind=False):
+    return [(s[1], s[2]) for s in spec(ground, arc, behind)]
 
 
-def decode(theta, ground, arc="mayr"):
+def decode(theta, ground, arc="mayr", behind=False):
     """theta (S, D) in search coordinates -> dict of physical parameter arrays (S,)."""
     theta = np.atleast_2d(theta); out = {}
-    for k, (name, lo, hi, lg) in enumerate(spec(ground, arc)):
+    for k, (name, lo, hi, lg) in enumerate(spec(ground, arc, behind)):
         out[name] = 10.0 ** theta[:, k] if lg else theta[:, k]
+    if behind: out["L"] = np.full(theta.shape[0], L_NOM)
     out["R"] = out["rho"] * W50 * out["L"]
     return out
 
@@ -98,11 +126,15 @@ def simulate(theta, ground, e, arcs, arc="mayr", mech=None):
     sampling interval instead of averaging it over the interval), internal (True also stores gap voltage, arc current and conductance in INTERNAL).
     Returns i_obs, dv_obs, u0 of shape (S, Ls); zero outside [first arc start - 3, last arc end]."""
     mech = mech or {}
-    p = decode(theta, ground, arc); S = np.atleast_2d(theta).shape[0]; Ls = len(e)
+    behind = bool(mech.get("behind", False)) and not ground
+    p = decode(theta, ground, arc, behind); S = np.atleast_2d(theta).shape[0]; Ls = len(e)
     net = ground and mech.get("network", True)
     L = p["L"]; R = p["R"]; beta = p["beta"]; tau = p.get("tau")
     Cp = p["Cp"] if mech.get("local_cap", True) else np.full(S, 1e-7)
-    if net:
+    meas = mech.get("meas") if INIT else None
+    if net and meas is not None:
+        Gc = np.zeros(S); Gam = np.zeros(S); alpha = p["alpha"]
+    elif net:
         Gc = p["G"]; Gam = W50 ** 2 * p["C0"]; alpha = p["alpha"]
     else:
         Gc = np.zeros(S); Gam = np.zeros(S); alpha = np.zeros(S)
@@ -117,11 +149,13 @@ def simulate(theta, ground, e, arcs, arc="mayr", mech=None):
         if aa: c["ca"] = hh * 2 * np.pi * float(mech["f_aa"]); c["da"] = 1.0 / (1.0 + c["ca"])
         return c
     c_fine, c_open = coef(SUB), coef(SUB_OPEN)
-    src = (SRC_CAP and not ground) or (SRC_MODE == "2" and ground)
+    src = (SRC_CAP and not ground) or (SRC_MODE == "2" and ground) or behind
+    if behind:
+        K = len(TAUS); fl = np.zeros((K, S)); BASIS.clear(); BASIS.update(F=np.zeros((K, S, Ls)), D=np.zeros((S, Ls)))
     if src:
         bb = np.clip(beta, 0.02, 0.98); Lb = bb * L; Lf = (1 - bb) * L; Rb = bb * R; Rf = (1 - bb) * R
         ib = np.zeros(S); w = np.zeros(S); ib_avg = np.zeros(S)
-    a_ct = p["tau_ct"] / (p["tau_ct"] + 1.0 / FS) if mech.get("ct", True) else np.ones(S)
+    a_ct = p["tau_ct"] / (p["tau_ct"] + 1.0 / FS) if mech.get("ct", True) and not behind else np.ones(S)
     a_vd = p["tau_vd"] / (p["tau_vd"] + 1.0 / FS) if mech.get("vsensor", True) else np.ones(S)
     if aa:
         fi1 = np.zeros(S); fi2 = np.zeros(S); fv1 = np.zeros(S); fv2 = np.zeros(S); fl1 = np.zeros(S); fl2 = np.zeros(S)
@@ -142,11 +176,13 @@ def simulate(theta, ground, e, arcs, arc="mayr", mech=None):
         near = (A_on - 2.0 <= n + 1) & (A_off >= n)
         an, af = A_on[near], A_off[near]
         fine = bool(((A_on - 2.0 <= n + 1) & (A_off + TAIL >= n)).any())
+        if meas is not None and not near.any(): continue    # initial-value mode: nothing is simulated between intervals
         nsub = SUB if fine else SUB_OPEN; c = c_fine if fine else c_open
         h = c["h"]; hL = c["hL"]; hCp = c["hCp"]; hC0 = c["hC0"]; bden = c["bden"]
         if aa: ca = c["ca"]; da = c["da"]
         i_begin = (fi2 if aa else i).copy(); i_avg = np.zeros(S); ia_avg = np.zeros(S)
         if src: ib_avg = np.zeros(S)
+        if behind: fl_avg = np.zeros((K, S)); w_begin = w.copy(); cl = (h / (TAUS + h))[:, None]
         for k in range(nsub):
             tn = n + k / nsub; ts = tn / FS
             ev = e_ext[n] + (e_ext[n + 1] - e_ext[n]) * ((k + 1) / nsub)
@@ -164,6 +200,27 @@ def simulate(theta, ground, e, arcs, arc="mayr", mech=None):
                     lng = np.where(strike, np.log(p["g0"]), lng)
                 else:
                     lng = np.where(strike, np.log(G_IGN), lng)
+            if meas is not None and strike.any():           # network state at ignition from the recording
+                j = max(n - 1, 1); m_i, m_dv, m_u0 = meas
+                i0 = 0.0 if net else float(m_i[j]); w0 = float(m_dv[j])
+                di0 = 0.0 if net else float(m_i[j] - m_i[j - 1]) * FS; dw0 = float(m_dv[j] - m_dv[j - 1]) * FS
+                i = np.where(strike, i0, i); i_begin = np.where(strike, i0, i_begin); i_avg = np.where(strike, i0 * k / nsub, i_avg)
+                y_ct = np.where(strike, i0, y_ct); x_prev = np.where(strike, i0, x_prev)
+                y_dv = np.where(strike, w0, y_dv)
+                if net:
+                    v0 = -float(m_u0[j])
+                    vc = np.where(strike, v0, vc); u = np.where(strike, -v0, u); iL = np.where(strike, 0.0, iL)
+                    y_u0 = np.where(strike, -v0, y_u0); xu0_prev = np.where(strike, -v0, xu0_prev)
+                    xdv_prev = np.where(strike, -v0, xdv_prev)
+                elif src:
+                    w = np.where(strike, w0, w); ib = np.where(strike, i0 + p["Cs"] * dw0, ib)
+                    u = np.where(strike, w0 - Rf * i0 - Lf * di0, u); xdv_prev = np.where(strike, w0, xdv_prev)
+                    ib_avg = np.where(strike, 0.0, ib_avg)
+                else:
+                    u = np.where(strike, -(R * i0 + L * di0), u); xdv_prev = np.where(strike, -beta * (R * i0 + L * di0), xdv_prev)
+                if aa:
+                    fi1 = np.where(strike, i0, fi1); fi2 = np.where(strike, i0, fi2)
+                    fv1 = np.where(strike, vc, fv1); fv2 = np.where(strike, vc, fv2); fl1 = np.where(strike, 0.0, fl1); fl2 = np.where(strike, 0.0, fl2)
             burning = closed
             if arc == "habedank":
                 gc = np.exp(lng); gm = np.exp(lgm); g = np.where(burning, gc * gm / (gc + gm), 0.0)
@@ -184,6 +241,8 @@ def simulate(theta, ground, e, arcs, arc="mayr", mech=None):
                 u = ru + a * hCp * i_new
                 vc = rv + bden * hC0 * ib
                 ib_avg += ib / nsub
+                if behind:
+                    fl = fl + cl * (w[None] - fl); fl_avg += fl / nsub       # first-order responses to w
             else:
                 i_new = (i - hL * (ru + rv)) / (1.0 + hL * R + hL * (a * hCp + bden * hC0))
                 u = ru + a * hCp * i_new
@@ -230,7 +289,9 @@ def simulate(theta, ground, e, arcs, arc="mayr", mech=None):
         if point: i_avg = io.copy(); didt = di_last
         if rec:
             INTERNAL["u_gap"][:, n] = e_ext[n + 1] + u; INTERNAL["i_arc"][:, n] = ia_avg; INTERNAL["g"][:, n] = g
-        if net and src:
+        if behind:
+            BASIS["F"][:, :, n] = fl_avg; BASIS["D"][:, n] = (w - w_begin) * FS; x_true = np.zeros(S)
+        elif net and src:
             x_true = i_avg - alpha * (ib_avg - iLo - Gc * vco)
         else:
             x_true = (1 - alpha) * i_avg + alpha * (iLo + Gc * vco) if net else i_avg

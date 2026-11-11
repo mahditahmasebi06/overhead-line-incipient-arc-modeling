@@ -1,5 +1,7 @@
 """Prediction of later arc intervals: the parameters are estimated on the first arc intervals of a record
 (at least half of its arc samples) and the model is then scored on the remaining intervals, which were not used.
+Records with one interval (arc on the monitored feeder burning for more than a cycle; arc behind the recorder): the
+first half of the samples of the interval is used for estimation and the second half for scoring.
 Usage: python3 src/predict.py <files> <tag> [generations]"""
 import sys, os, json, time, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -42,15 +44,23 @@ if __name__ == "__main__":
             if "theta" in r: full[r["file"]] = r["theta"]
     for f in files:
         ev = F.prepare(X[f - 1])
-        if ev["n_arc"] < F.MIN_ARC or len(ev["arcs"]) < 2: continue
-        k = split(ev)
-        if k is None: continue
-        tr = subset(ev, ev["arcs"][:k]); te_mask = ev["mask"] & ~tr["mask"]
+        if ev["n_arc"] < F.MIN_ARC: continue
+        if ev["ground"]:
+            if len(ev["arcs"]) < 2: continue
+            k = split(ev)
+            if k is None: continue
+            tr = subset(ev, ev["arcs"][:k])
+        else:                                                 # split inside the interval(s): first half of the samples
+            idx = np.where(ev["mask"])[0]; k = 0
+            if len(idx) < 2 * F.MIN_ARC: continue
+            tr = dict(ev); m = np.zeros(len(ev["mask"]), bool); m[idx[:len(idx) // 2]] = True
+            tr["mask"] = m; tr["n_arc"] = int(m.sum())
+        te_mask = ev["mask"] & ~tr["mask"]
         res = F.fit(tr, maxiter=maxiter, seed=int(os.environ.get("SEED", "0")))
         rec = dict(file=f, sub=int(ys[f - 1]), ground=ev["ground"], k_train=k, n_iv=len(ev["arcs"]),
                    n_train=tr["n_arc"], n_test=int(te_mask.sum()), theta=[float(v) for v in res.x],
                    train={k_: v for k_, v in score(tr, res.x, tr["mask"]).items()},
-                   test={k_: v for k_, v in score(ev, res.x, te_mask).items()})
+                   test={k_: v for k_, v in score(dict(ev, fit_mask=tr["mask"]), res.x, te_mask).items()})
         if f in full: rec["full_on_test"] = score(ev, full[f], te_mask)
         print(json.dumps(rec), flush=True)
         with open(f"results/predict_{tag}.jsonl", "a") as fh: fh.write(json.dumps(rec) + "\n")

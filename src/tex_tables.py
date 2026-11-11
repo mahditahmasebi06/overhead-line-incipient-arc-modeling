@@ -1,8 +1,8 @@
 """LaTeX table bodies of the paper, generated from results/summary.json (written to tables/*.tex)."""
 import sys, os, json
 import numpy as np, pandas as pd
-S = json.load(open("results/summary.json")); SO = json.load(open("results/v2_noCs/summary.json")) if os.path.exists("results/v2_noCs/summary.json") else S; OUT = "tables"; os.makedirs(OUT, exist_ok=True)
-CL = [("phase_long", "P-L"), ("phase_short", "P-S"), ("ground", "G")]
+S = json.load(open("results/summary.json")); SO = S; OUT = "tables"; os.makedirs(OUT, exist_ok=True)
+CL = [("phase_long", "P-F"), ("phase_short", "P-B"), ("ground", "G")]
 
 
 def f2(x, n=2):
@@ -36,13 +36,14 @@ def save(name, lines):
 L = []
 for k, lab in CL:
     r = S["fit"][k]
-    L.append(f"{lab} ({r['events']}) & {ci(r['EI_i'])} & {ci(r['EI_q'])} & {ci(r['EI_dv'])} & "
+    L.append(f"{lab} ({r['events']}) & {ci(r['EI_i'])} & {ci(r.get('EI_q'))} & {ci(r['EI_dv'])} & "
              f"{ci(r['EI_u0']) if 'EI_u0' in r else '--'}\\\\")
 save("tab_fit", L)
 
 # physical quantities
-ROWS = [("L_mH", "$L$ (mH)"), ("R_ohm", "$R$ ($\\Omega$)"), ("Cp_uF", "$C_p$ ($\\mu$F)"), ("beta", "$\\beta$"), ("C0_uF", "$C_0$ ($\\mu$F)"),
-        ("zeta0", "$G/(\\omega_{50}C_0)$"), ("tau_ms", "$\\tau$ (ms)"), ("P0_kW", "$P_0$ (kW)"), ("tau_vd_ms", "$\\tau_{vd}$ (ms)"),
+ROWS = [("L_mH", "$L$ (mH)"), ("R_ohm", "$R$ ($\\Omega$)"), ("Cp_uF", "$C_p$ ($\\mu$F)"), ("Cs_uF", "$C_s$ ($\\mu$F)"), ("beta", "$\\beta$"),
+        ("C0_uF", "$C_0$ ($\\mu$F)"), ("zeta0", "$G/(\\omega_{50}C_0)$"), ("tau_ms", "$\\tau$ (ms)"), ("P0_kW", "$P_0$ (kW)"), ("tau_ct_ms", "$\\tau_{ct}$ (ms)"),
+        ("tau_vd_ms", "$\\tau_{vd}$ (ms)"), ("Rl_ohm", "$R_l$ ($\\Omega$)"), ("tau_l_ms", "$L_l/R_l$ (ms)"), ("Cl_uF", "$C_l$ ($\\mu$F)"),
         ("u_arc_kv", "$|u_g|$ (kV)"), ("i_arc_pk", "peak $|i_a|$ (A)")]
 L = []
 for key, lab in ROWS:
@@ -54,12 +55,13 @@ for key, lab in ROWS:
 L.append("\\midrule")
 c1 = [f2(S["fit"][k]["EI_v"][0]) + " / " + f2(S["fit"][k]["EI_v0"][0]) for k, _ in CL]
 L.append("$\\EI_v$ model / no fault & " + " & ".join(c1) + "\\\\")
+L.append("$\\EI_{dv}$ noise floor & " + " & ".join(f2(S["noise_floor_dv"][k]) for k, _ in CL) + "\\\\")
 L.append("peak bias (decades) & " + " & ".join(f2(S["fit"][k]["peak_bias"][0]) for k, _ in CL) + "\\\\")
 L.append("range of $J$, five restarts & " + " & ".join(f2(S["fit"][k]["J_range"][0], 3 if S["fit"][k]["J_range"][0] < 0.1 else 2) for k, _ in CL) + "\\\\")
 save("tab_phys", L)
 
 # alternatives
-NAMES = [("resistor", "Constant resistance", 1), ("cassie", "Cassie", 2), ("mayr_g", "Mayr, growing cooling", 3), ("schavemaker", "Schavemaker", 3),
+NAMES = [("resistor", "Constant resistance", 1), ("cassie", "Cassie", 2), ("mayr", "Mayr", 2), ("mayr_g", "Mayr, growing cooling", 3), ("schavemaker", "Schavemaker", 3),
          ("kizilcay", "Kizilcay", 3), ("schwarz", "Schwarz type", 4), ("habedank", "Habedank", 4)]
 
 
@@ -80,9 +82,9 @@ for key, lab, npar in NAMES:
     e = SO["equations"].get(key)
     if e: L.append(line(f"{lab} ({npar})", e))
 L.append("\\midrule")
-for key, lab in [("abl_nolocalcap", "Without $C_p$"), ("abl_nosrc", "Without $C_s$"), ("abl_novsensor", "Ideal divider"),
-                 ("abl_noct", "Ideal current sensor"), ("abl_aa1600", "Anti-aliasing filter"), ("abl_point", "Instantaneous sampling")]:
-    e = (S if key == "abl_nosrc" else SO)["ablation"].get(key)
+for key, lab in [("abl_nolocalcap", "Without $C_p$"), ("abl_src", "With $C_s$ at the recorder"), ("abl_novsensor", "Ideal divider"),
+                 ("abl_noct", "Ideal current sensor"), ("abl_aa", "Anti-aliasing filter$^\\ast$"), ("abl_point", "Instantaneous sampling")]:
+    e = S["ablation"].get(key)
     if e: L.append(line(lab, e))
 save("tab_alt", L)
 
@@ -100,7 +102,8 @@ if "predict" in SO:
 if SO.get("settings"):
     LAB = {"win_kr05": "relative threshold 0.05", "win_kr20": "relative threshold 0.2", "win_gap2": "merged gap 2 samples", "win_gap8": "merged gap 8 samples",
            "win_pre1": "pre-fault fit, 1 cycle", "win_pre3": "pre-fault fit, 3 cycles", "win_slow31": "slow component, 31 samples$^\\dagger$",
-           "win_slow61": "slow component, 61 samples$^\\dagger$"}
+           "win_slow61": "slow component, 61 samples$^\\dagger$", "win_bgap20": "P-B merging gap 20 samples$^\\ddagger$",
+           "win_bgap82": "P-B merging gap 82 samples$^\\ddagger$"}
     L = []
     for t, lab in LAB.items():
         r = SO["settings"].get(t)

@@ -25,10 +25,11 @@ FS = 4096.0; F0 = 50.0; W0 = 2 * np.pi * F0; SPC = FS / F0   # 81.92 samples / c
 #   gap    : above-threshold samples separated by at most `gap` samples belong to the same arc interval
 #   minlen : shortest interval kept (samples);  pre : cycles used for the pre-fault fit
 #   slow   : length (samples) of the running median that defines the slow component of a ground-loop current
-SET = dict(kn=6.0, kr=0.1, gap=4, minlen=2, pre=2.0, slow=41)
+SET = dict(kn=6.0, kr=0.1, gap=4, minlen=2, pre=2.0, slow=41, bgap=41)
 for _kv in [x for x in os.environ.get("NEARC_SET", "").split(",") if x]:
     _k, _v = _kv.split("="); SET[_k] = type(SET[_k])(float(_v))
 EPS = 1e-9
+DIRN = os.environ.get("NEARC_DIRN", "1") == "1"      # 0: every phase-to-phase arc is taken to be on the monitored feeder
 
 
 def _design(t, harmonics):
@@ -120,5 +121,23 @@ def _extract(raw, n0):
     arcs, thr, sigma = arc_intervals(i_m, n0)
     mask = np.zeros(L, bool)
     for a, b in arcs: mask[a:b + 1] = True
-    return dict(n0=n0, t=t, e=e, i_m=i_m, v_m=v_m, dv_m=v_m - e, u0=u0, ground=ground, p=p, q=q, arcs=arcs, mask=mask,
+    # direction of the superimposed energy at the recorder (phase quantities without the zero-sequence part, recorder
+    # orientation): negative -> the arc is on the monitored feeder and the recorder current is the arc current;
+    # positive -> the energy flows into the monitored feeder, the arc lies behind the recorder.
+    dVa = (Vn - E); dVa = dVa - dVa.mean(1, keepdims=True); dIa = dI[:, :3] - dI[:, :3].mean(1, keepdims=True)
+    den = np.linalg.norm(dVa[mask]) * np.linalg.norm(dIa[mask])
+    dirn = float((dVa[mask] * dIa[mask]).sum() / den) if den > 0 else 0.0
+    behind = bool((not ground) and dirn > 0 and DIRN)
+    if behind and arcs:
+        # The recorder current is the response of the monitored feeder, not the arc current: its above-threshold runs
+        # mark the disturbance, not the conduction of the arc. Runs closer than half a cycle form one interval that
+        # starts at the ignition; inside it the arc equation decides when conduction ends.
+        if s < 0: i_m = -i_m; i_raw = -i_raw; s = 1.0      # recorder orientation: current into the monitored feeder
+        mg = [list(arcs[0])]
+        for a, b in arcs[1:]:
+            if a - mg[-1][1] <= SET["bgap"] + 1: mg[-1][1] = b
+            else: mg.append([a, b])
+        arcs = [(a, b) for a, b in mg]; mask[:] = False
+        for a, b in arcs: mask[max(0, a - 2):b + 1] = True     # the two samples in which the ignition may lie are scored
+    return dict(n0=n0, t=t, e=e, i_m=i_m, v_m=v_m, dv_m=v_m - e, u0=u0, ground=ground, p=p, q=q, arcs=arcs, mask=mask, dirn=dirn, behind=behind,
                 n_arc=int(mask.sum()), thr=thr, sigma=sigma, E=E, Vn=Vn, dI=dI, sign=int(s), i_raw=i_raw)

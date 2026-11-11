@@ -59,37 +59,42 @@ All scripts are run from the repository root.
 
 ## Reproducing the paper
 ```bash
-python3 src/usable.py
-./stageA.sh 1 2 3 4 & ./stageB.sh resistor cassie mayr_g schavemaker schwarz kizilcay habedank & wait
-python3 src/summary.py                       # writes results/best.jsonl (best of five restarts)
-./stageC.sh 1 2 & ./stageC.sh 3 4 & wait
-NEARC_SRC=1 python3 src/fit.py $(cat results/files_phase.txt) abl_srccap 80   # capacitance behind the recorder
-python3 src/summary.py && python3 src/tex_tables.py
-python3 src/case.py && python3 src/case_table.py
-for f in mech data circuit case sens fits idx alt estim fault flow; do python3 src/fig_$f.py; done
+python3 src/usable.py                      # arc intervals, direction test, class lists (files_feeder/behind/ground.txt)
+./stageA.sh 1 2 3 4 & ./stageB.sh resistor cassie mayr_g schavemaker schwarz kizilcay habedank & wait   # ground loops
+./stageC.sh 1 2 & ./stageC.sh 3 4 & wait   # ground-loop tests (results/v2_noCs; the ground-loop model is unchanged)
+./stageE.sh b1 b2 b3 b4                    # P-B: five restarts, arc equations, element tests, settings
+./stageF.sh Q1 & ./stageF.sh Q2 & wait     # P-F: five restarts, arc equations, element tests, settings
+./stageF.sh P                              # merge (src/merge_v3.py), summary, prediction and blind recovery of P-F
+./stageE.sh p r                            # prediction and blind recovery of P-B (after the merge)
+python3 src/merge_v3.py && python3 src/summary.py && python3 src/tex_tables.py
+CASES=215,114 python3 src/case.py && python3 src/case_table.py
+for f in mech data circuit case fits idx estim fault; do python3 src/fig_$f.py; done
 ```
 Differential evolution is stochastic; with the stored seeds the runs are reproducible on the same library versions.
 All numbers in the paper can be recomputed from the files in `results/` without re-running the estimation.
 
+## Classes and reference models
+* **P-F** – phase-to-phase loop, arc on the monitored feeder (13 records, 3 events): Mayr equation with growing cooling
+  power, recorder anti-aliasing filter (2 x first order, 1.6 kHz), 10 parameters.
+* **P-B** – phase-to-phase loop, arc behind the recorder (29 records): the direction of the superimposed energy at the
+  recorder is positive, i.e. the recorder is on a healthy feeder. Busbar with capacitance C_s, healthy-feeder
+  equivalent R_l-L_l || C_l by least squares, loop inductance fixed at 50 mH, Mayr arc, 8 parameters.
+* **G** – ground loop (23 records, 21 events): Mayr arc with zero-sequence path and arc-suppression coil, 12 parameters.
+
 ## Main results (event-level medians; `results/summary.json`)
-65 of the 85 incipient-fault records (53 independent events) contain at least 12 arc samples; the arc intervals are
-4.8 % of their samples.
+65 of the 85 incipient-fault records (53 independent events) contain at least 12 arc samples.
 
 | class | events | EI_i | EI_q | EI_dv | EI_u0 |
 |---|---|---|---|---|---|
-| phase-to-phase, long arc (37.6 ms) | 3 | 0.061 | 0.015 | 0.55 | – |
-| phase-to-phase, short arcs (median 2.9 ms) | 29 | 0.80 | 0.39 | 0.93 | – |
-| ground, short arcs (median 1.1 ms) | 21 | 0.88 | 0.67 | 0.26 | 0.31 |
+| P-F, arc on the monitored feeder (37.6 ms) | 3 | 0.037 | 0.009 | 0.53 (noise floor 0.37) | – |
+| P-B, arc behind the recorder | 29 | 0.70 (healthy-feeder current) | – | 0.34 | – |
+| G, ground loops (median 1.1 ms) | 21 | 0.88 | 0.67 | 0.26 | 0.31 |
 
-* Long arcs: arc voltage at the fault 0.49 kV at 660 A, consistent over five restarts and eight arc descriptions;
-  the arc dynamics (behaviour around current zero) are not determined by the recordings.
-* Arc descriptions: indistinguishable from the Mayr arc except the constant resistance on the short
-  phase-to-phase arcs (worse, p = 0.010).
-* Ground loops: the zero-sequence return path is required (ΔJ = 0.23 when removed); the voltages are reproduced,
-  the 1-ms currents are not.
-* Blind recovery from synthetic records reproduces the short arcs (EI_q 0.03–0.10), so the misfit on the field
-  records is a model-structure limitation, not a sampling limitation.
-
+* P-F: arc voltage at the fault 0.54 kV at 656 A, consistent over restarts and arc descriptions; every alternative arc
+  description fits worse (ΔJ +0.02 to +0.03); a capacitance at the recorder node fits worse (ΔJ +0.035).
+* P-B: the busbar voltage is reproduced (EI_dv 0.34 against 0.74 when the recorded current is taken as the arc
+  current); the arc itself is not determined.
+* G: the zero-sequence return path is required (ΔJ = 0.23 when removed); voltages are reproduced, the 1-ms currents not.
 
 ## Development note
 Parts of the code and analysis were developed with the assistance of Claude (Anthropic; models Opus 5.5 and

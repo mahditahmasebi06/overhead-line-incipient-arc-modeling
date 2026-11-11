@@ -11,8 +11,8 @@ if __name__ == "__main__":
     X = np.load(F.DATA)["X"]; ys = np.load(F.DATA)["ys"]
     files = [int(a) for a in sys.argv[1].split(",")]; tag = sys.argv[2]
     maxiter = int(sys.argv[3]) if len(sys.argv) > 3 else 80
-    arc = sys.argv[4] if len(sys.argv) > 4 else "mayr"
-    src = ("results/best.jsonl" if os.path.exists("results/best.jsonl") else "results/fits_final.jsonl") if arc == "mayr" \
+    arc = sys.argv[4] if len(sys.argv) > 4 else None
+    src = ("results/best.jsonl" if os.path.exists("results/best.jsonl") else "results/fits_final.jsonl") if arc is None \
         else f"results/fits_arc_{arc}.jsonl"
     truth = {json.loads(l)["file"]: json.loads(l) for l in open(src)}
     for f in files:
@@ -27,7 +27,7 @@ if __name__ == "__main__":
         J_true = float(F.objective_factory(syn, arc)(th[:, None])[0])
         res = F.fit(syn, arc, maxiter=maxiter, seed=7)
         m, _ = F.evaluate(syn, res.x, arc)
-        rec = dict(file=f, sub=int(ys[f - 1]), ground=ev["ground"], arc=arc, names=M.names(ev["ground"], arc),
+        rec = dict(file=f, sub=int(ys[f - 1]), ground=ev["ground"], arc=F.resolve(ev, arc)[0], names=F.names(ev, arc),
                    true=[float(v) for v in th], est=[float(v) for v in res.x], J_true=J_true, J_est=float(res.fun),
                    EI_i=m["EI_i"], EI_q=m["EI_q"], u_arc_true=truth[f].get("u_arc_kv"), u_arc_est=m["u_arc_kv"])
         print(json.dumps(rec), flush=True)
