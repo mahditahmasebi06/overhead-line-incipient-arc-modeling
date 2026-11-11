@@ -48,6 +48,7 @@ All scripts are run from the repository root.
 | `src/fit.py` | differential evolution with starting points derived from the arc-interval data; env. `SEED`, `NEARC_SET` (detection settings), `NEARC_SRC` (tested capacitance behind the recorder) |
 | `src/usable.py` | arc-interval statistics and the list of modelled records |
 | `stageA.sh`, `stageB.sh`, `stageC.sh` | the runs of the paper: five restarts and element removals; arc descriptions; detection settings, prediction, blind recovery |
+| `src/case.py`, `src/case_table.py` | step-by-step estimation of records 215 and 107 (convergence over the generations, one-at-a-time parameter influence) |
 | `src/predict.py` | estimation on the first arc intervals and scoring on the later ones |
 | `src/recover.py` | blind recovery from synthetic records |
 | `src/summary.py`, `src/tex_tables.py` | every number and table of the paper (`results/summary.json`, event-level medians with cluster-bootstrap intervals) |
@@ -64,7 +65,8 @@ python3 src/summary.py                       # writes results/best.jsonl (best o
 ./stageC.sh 1 2 & ./stageC.sh 3 4 & wait
 NEARC_SRC=1 python3 src/fit.py $(cat results/files_phase.txt) abl_srccap 80   # capacitance behind the recorder
 python3 src/summary.py && python3 src/tex_tables.py
-for f in data circuit fits idx alt estim fault flow; do python3 src/fig_$f.py; done
+python3 src/case.py && python3 src/case_table.py
+for f in mech data circuit case sens fits idx alt estim fault flow; do python3 src/fig_$f.py; done
 ```
 Differential evolution is stochastic; with the stored seeds the runs are reproducible on the same library versions.
 All numbers in the paper can be recomputed from the files in `results/` without re-running the estimation.

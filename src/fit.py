@@ -77,14 +77,14 @@ def informed_seeds(ev, n, rng, arc):
     return np.clip(np.array(seeds), b[:, 0], b[:, 1])
 
 
-def fit(ev, arc="mayr", mech=None, maxiter=80, popsize=8, seed=0):
+def fit(ev, arc="mayr", mech=None, maxiter=80, popsize=8, seed=0, callback=None):
     b = M.bounds(ev["ground"], arc); D = len(b); S = popsize * D
     rng = np.random.default_rng(seed)
     init = np.vstack([informed_seeds(ev, S // 2, rng, arc),
                       rng.uniform([x[0] for x in b], [x[1] for x in b], (S - S // 2, D))])
     return differential_evolution(objective_factory(ev, arc, mech), b, vectorized=True, updating="deferred",
                                   maxiter=maxiter, tol=1e-4, seed=seed, polish=False, init=init,
-                                  mutation=(0.5, 0.9), recombination=0.8)
+                                  mutation=(0.5, 0.9), recombination=0.8, callback=callback)
 
 
 def evaluate(ev, theta, arc="mayr", mech=None):
