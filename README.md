@@ -57,6 +57,8 @@ All scripts are run from the repository root.
 | `legacy/` | code and results of the earlier model version with breakdown, extinction and recovery logic, kept for provenance |
 | `figs/` | manuscript figures (PDF) |
 
+Notes on the dataset (conditions, challenges, what was tried; in Persian): [`docs/DATASET_NOTES.md`](docs/DATASET_NOTES.md).
+
 ## Reproducing the paper
 ```bash
 python3 src/usable.py                      # arc intervals, direction test, class lists (files_feeder/behind/ground.txt)
