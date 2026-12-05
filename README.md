@@ -1,19 +1,19 @@
-# Physical Modeling of Incipient-Fault Arcs From Distribution-Line Field Recordings
+# Modeling Incipient Fault Arcs on Overhead Distribution Lines
 
-Code, estimated parameters and all reported numbers for the manuscript
+This repository contains the Python simulator, parameter estimates, evaluation scripts, and results for the manuscript
 
-> **Physical Modeling of Incipient-Fault Arcs From Distribution-Line Field Recordings: A Network-Embedded Arc Model
-> Estimated on the Arc Intervals** (submitted to *IEEE Transactions on Power Delivery*).
+> **Network-Embedded Modeling of Incipient Faults from Line-Mounted Field Recordings: Arc-Interval and parameters Estimation and Estimability**
+> (submitted to *IEEE Transactions on Power Delivery*).
 
-The goal is physical modeling, not detection. The model describes the **burning arc only**: the intervals in which an
-arc burns are taken from each recording, the arc and its network are simulated over these intervals, and the
-parameters are estimated and scored on the samples of these intervals alone. The start and the end of an arc are
-inputs, not model outputs, and the samples before, between and after the arc intervals are not used.
+The field data come from pole-mounted recorders on **10 kV overhead distribution lines in resonant-grounded networks**.
+The July 2016 monitoring campaign covered 103 lines. Rogowski coils and capacitive dividers recorded current and voltage
+at 4096 Hz on the 50 Hz network. The raw waveforms are available in the
+[Incipient Fault Waveform Dataset](https://github.com/xiongsiheng/Incipient-fault-waveform-dataset) (Xiong et al., MIT license).
 
-The records are the incipient-fault records of the public dataset of Xiong et al.
-(<https://github.com/xiongsiheng/Incipient-fault-waveform-dataset>, MIT licence): pole-mounted fault recorders on
-10-kV, 50-Hz overhead lines of networks grounded through arc-suppression coils (103 lines, July 2016), PCB Rogowski
-coils and space capacitive dividers, 4 + 12 cycles at 4096 Hz.
+The code extracts arc intervals from the recordings, simulates the arc together with the feeder and recorder,
+and fits and scores the model on samples within those intervals. For phase-to-phase faults on a neighboring feeder,
+the recorder measures its own healthy feeder's response to the busbar voltage disturbance. Repeated fits and blind
+recovery tests assess which arc and network parameters the waveforms can determine.
 
 ## Model in one paragraph
 During an arc interval the arc conductance follows an arc equation with constant parameters (reference: Mayr; also a
@@ -48,7 +48,7 @@ All scripts are run from the repository root.
 | `src/fit.py` | differential evolution with starting points derived from the arc-interval data; env. `SEED`, `NEARC_SET` (detection settings), `NEARC_SRC` (tested capacitance behind the recorder) |
 | `src/usable.py` | arc-interval statistics and the list of modelled records |
 | `stageA.sh`, `stageB.sh`, `stageC.sh` | the runs of the paper: five restarts and element removals; arc descriptions; detection settings, prediction, blind recovery |
-| `src/case.py`, `src/case_table.py` | step-by-step estimation of records 215 and 107 (convergence over the generations, one-at-a-time parameter influence) |
+| `src/case.py`, `src/case_table.py` | step-by-step estimation of records 215 and 114 (convergence over the generations, one-at-a-time parameter influence) |
 | `src/predict.py` | estimation on the first arc intervals and scoring on the later ones |
 | `src/recover.py` | blind recovery from synthetic records |
 | `src/summary.py`, `src/tex_tables.py` | every number and table of the paper (`results/summary.json`, event-level medians with cluster-bootstrap intervals) |
@@ -84,7 +84,8 @@ All numbers in the paper can be recomputed from the files in `results/` without 
 * **G** – ground loop (23 records, 21 events): Mayr arc with zero-sequence path and arc-suppression coil, 12 parameters.
 
 ## Main results (event-level medians; `results/summary.json`)
-65 of the 85 incipient-fault records (53 independent events) contain at least 12 arc samples.
+The 85 incipient-fault records represent 71 independent events. Of these records, 65 contain at least 12 arc samples
+and were modeled. They represent 53 independent events.
 
 | class | events | EI_i | EI_q | EI_dv | EI_u0 |
 |---|---|---|---|---|---|
