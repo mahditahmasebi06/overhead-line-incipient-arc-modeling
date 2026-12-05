@@ -3,7 +3,6 @@
 This repository contains the Python simulator, parameter estimates, evaluation scripts, and results for the manuscript
 
 > **Network-Embedded Modeling of Incipient Faults from Line-Mounted Field Recordings: Arc-Interval and parameters Estimation and Estimability**
-> (submitted to *IEEE Transactions on Power Delivery*).
 
 The field data come from pole-mounted recorders on **10 kV overhead distribution lines in resonant-grounded networks**.
 The July 2016 monitoring campaign covered 103 lines. Rogowski coils and capacitive dividers recorded current and voltage
